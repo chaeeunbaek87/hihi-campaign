@@ -8,6 +8,6 @@
 
 ## 환경 메모
 
-- 이 PC에서는 `git`이 PATH에 없다. GitHub Desktop에 포함된 git을 사용한다:
-  `C:\Users\Administrator\AppData\Local\GitHubDesktop\app-4.0.1\resources\app\git\cmd\git.exe`
-  (GitHub Desktop 업데이트 시 `app-x.y.z` 폴더명이 바뀔 수 있다.)
+- Git for Windows가 설치되어 있다(`C:\Program Files\Git\cmd\git.exe`). GitHub 로그인은 Git Credential Manager에 저장되어 있다.
+- 셸에서 `git`을 찾지 못하면 PATH를 새로 읽는다:
+  `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
