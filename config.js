@@ -9,7 +9,11 @@ window.FIREBASE_CONFIG = {
   appId: "1:198473594272:web:518dd5f784e577c3b7e0c5"
 };
 
-/* ② 담당자(관리자) 구글 계정. firestore.rules 안의 주소와 똑같이 적어 주세요. */
+/* ② 관리자 구글 계정 (모든 권한 · MD 노출 설정은 관리자만). firestore.rules 안의 주소와 똑같이 적어 주세요. */
 window.ADMIN_EMAILS = [
   "chaeeunbaek87@gmail.com"
+];
+
+/* ③ 담당자 구글 계정 (기획 · 일정 · 피드백 답변 가능, MD 노출 설정은 불가). 여러 명이면 쉼표로 이어 적어요. */
+window.MANAGER_EMAILS = [
 ];
