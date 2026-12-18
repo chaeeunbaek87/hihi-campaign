@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 담당자(관리자) 구글 계정 — config.js의 ADMIN_EMAILS와 똑같이, 소문자로 적어 주세요.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          '담당자구글계정@gmail.com'
+        ];
+    }
+    function signedIn() { return request.auth != null; }
+
+    // 기획 · 편성 데이터: 누구나 읽기, 담당자만 수정
+    match /camps/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /mods/{id}  { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /slots/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /samp/{id}  { allow read: if signedIn(); allow write: if isAdmin(); }
+
+    // MD 취합 · 모듈 제안 · 문의: 사이트에 들어온 사람 모두 작성
+    match /rows/{id} { allow read, write: if signedIn(); }
+    match /asks/{id} { allow read, write: if signedIn(); }
+    match /talk/{id} { allow read, write: if signedIn(); }
+  }
+}
