@@ -273,9 +273,45 @@ const strip=o=>{const d={...o};delete d.id;return d};
 
 /* ───────── 공통 시트 ───────── */
 /* 작성자 정보 (MD) · 팀은 칩으로 바로 선택, 기타일 때만 직접 입력 */
-function meSheet(next){const me=ME()||{};
+function meSheet(next,key){const k=key||MEK(),me=(m=>m&&m.team&&m.name?m:null)(LS.get(k,null))||{};
   sheet({t:'작성자 정보',ok:'저장',ios:true,html:`<p class="gt">팀</p>${chips('team',TEAMS,me.team||'',{other:true,ph:'팀 이름'})}<p class="gt">이름</p><div class="grp">${fi('name','이름',me.name||'','text','이름')}</div>`,
-    onOk:(f,v)=>{const team=chipVal(v,'team');if(!team||!v.name){toast('팀과 이름을 적어 주세요');return false}LS.set(MEK(),{team,name:v.name});sched();if(next)setTimeout(next,360);return true}})}
+    onOk:(f,v)=>{const team=chipVal(v,'team');if(!team||!v.name){toast('팀과 이름을 적어 주세요');return false}LS.set(k,{team,name:v.name});
+      /* 담당자 링크로 들어온 사람은 관리자의 '링크 공유' 명단에도 이름이 보이게 */
+      if(k==='meStaff'&&S.role==='manager'&&S.db&&S.uid)S.db.doc('staff/'+S.uid).update({name:v.name,team}).catch(()=>{});
+      sched();if(next)setTimeout(next,360);return true}})}
+/* 링크 공유 (관리자만)
+   MD 링크 = 사이트 주소 그대로 · 담당자 링크 = 비밀값(keys/staff)이 붙은 주소. 담당자 링크로 들어온 브라우저는 staff 명단에 올라 담당자가 됨.
+   내보내기를 하면 그 사람이 갖고 있는 링크로 다시 들어오지 못하게 담당자 링크도 새로 바꿈 */
+IC.link=sv('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>');
+css(`.lk-r{display:flex;align-items:center;gap:12px;min-height:52px;padding:9px 14px;border-bottom:.5px solid var(--sep)}.lk-r:last-child{border-bottom:0}
+.lk-r>div{flex:1;min-width:0}.lk-r b{display:block;font-size:14px;font-weight:600}.lk-r small{display:block;margin-top:1px;color:var(--ink2,#8E8E93);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-r button{flex:none;height:30px;padding:0 14px;border:0;border-radius:15px;background:#111;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.lk-r button.o{background:var(--cell,#F2F2F7);color:var(--red,#E5484D)}.lk-e{margin:4px 14px 12px;color:var(--red,#E5484D);font-size:13px;line-height:1.5}
+.lk-n{display:block;margin:2px auto 6px;border:0;background:none;color:var(--ink2,#8E8E93);font-size:13px;text-decoration:underline;cursor:pointer}`);
+const siteUrl=q=>{const qs=[PF&&PF.demo?'demo':'',q||''].filter(Boolean).join('&');return location.origin+location.pathname+(qs?'?'+qs:'')};
+const newKey=()=>{const A0='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint8Array(20);crypto.getRandomValues(a);return [...a].map(x=>A0[x%A0.length]).join('')};
+const lkD=t=>{const d=new Date(t||0);return (d.getMonth()+1)+'.'+d.getDate()};
+function linkSheet(){if(S.role!=='admin'||!S.db)return;
+  sheet({t:'링크 공유',ok:null,ios:true,html:`<div id="lkB"><p class="note" style="margin:14px">불러오는 중이에요</p></div>`,onOpen:()=>lkLoad()})}
+/* 규칙이 막은 것(규칙을 아직 안 붙여 넣음)과 연결 문제를 나눠 안내 · 읽기 오류는 원래 코드, 쓰기 오류는 invalid_argument로 옴 */
+const lkDenied=e=>{const c=String((e&&e.code)||'').replace(/^firestore\//,'');return c==='permission-denied'||c==='unauthenticated'||c==='invalid_argument'};
+/* 가장 마지막에 시작한 불러오기만 화면에 그림 (창을 닫았다 다시 열거나 링크를 바꾸는 중에 예전 내용이 덮어쓰지 않게) */
+let lkGen=0,lkMk=null;
+const lkBusy=()=>{++lkGen;const b=$('#lkB');if(b)b.innerHTML='<p class="note" style="margin:14px">불러오는 중이에요</p>'};
+async function lkLoad(){const g=++lkGen;let key='',list=[],err='';
+  try{const s=await S.db.doc('keys/staff').get();key=(s.exists&&(s.data()||{}).key)||'';
+    /* 비밀값이 아직 없으면 하나만 만듦 (동시에 여러 번 불러와도 같은 값을 씀) */
+    if(!key){lkMk=lkMk||(async()=>{const k=newKey();await S.db.doc('keys/staff').set({key:k,at:Date.now()});return k})().finally(()=>{lkMk=null});key=await lkMk}
+    const q=await S.db.collection('staff').get();list=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0))}
+  catch(e){err=lkDenied(e)?'rules':'net'}
+  if(g!==lkGen)return;
+  const box=$('#lkB');if(!box)return;const mdU=siteUrl(),jU=key?siteUrl('join='+key):'';
+  box.innerHTML=`<p class="gt">MD</p><div class="grp"><div class="lk-r"><div><b>MD 링크</b><small>${esc(mdU)}</small></div><button type="button" data-a="lkCopy" data-u="${esc(mdU)}">복사</button></div></div>
+<p class="gt">담당자</p>`+(err?`<p class="lk-e">${err==='rules'?'담당자 링크를 쓰려면 Firebase 규칙을 새로 붙여 넣어 주세요.':'연결이 불안정해요. 잠시 후 다시 열어 주세요.'}</p>`:
+`<div class="grp"><div class="lk-r"><div><b>담당자 링크</b><small>${esc(jU)}</small></div><button type="button" data-a="lkCopy" data-u="${esc(jU)}">복사</button></div>
+${list.map(m=>`<div class="lk-r"><div><b>${esc(m.name||'담당자')}</b><small>${esc([m.team,lkD(m.at)+' 참여',m.ua].filter(Boolean).join(' · '))}</small></div><button type="button" class="o" data-a="lkOut" data-id="${esc(m.id)}">내보내기</button></div>`).join('')}</div>
+<button type="button" class="lk-n" data-a="lkNew">새 링크 만들기</button>`)}
+async function lkRotate(){if(!S.db)return false;try{await S.db.doc('keys/staff').set({key:newKey(),at:Date.now()});return true}catch(e){toast('새 링크를 만들지 못했어요');return false}}
 /* MD 노출 설정 (관리자만) */
 function visSheet(k){const v=visOf(k),it=NAV.find(n=>n.k===k)||{t:''};
   sheet({t:it.t+' · MD 화면',ok:'저장',ios:true,html:`<div class="segc" role="radiogroup">${[['on','공개'],['off','비공개'],['range','기간']].map(([m,l])=>`<label><input type="radio" name="m" value="${m}"${v.m===m?' checked':''}><span>${l}</span></label>`).join('')}</div><div class="grp" id="visR"${v.m==='range'?'':' hidden'}>${fi('f','시작',v.f,'date')}${fi('t','종료',v.t,'date')}</div>`,
@@ -334,9 +370,14 @@ function renderSide(){const c=C(),un=unseen(),nf=typeof fbUnseen==='function'?fb
     return s+`<a href="#${x.k}" class="sd-i${S.route===x.k?' on':''}"${S.route===x.k?' aria-current="page"':''}>${IC[x.ic]||''}<span>${x.t}</span>${hid?`<i class="sd-h" title="MD 비공개">${IC.eyeOff}</i>`:''}${badge?`<em>${badge>99?'99+':badge}</em>`:''}</a>`}).join('');
   const me=ME();let f='';
   if(MDV()&&!STAFF())f+=`<button type="button" data-a="me"><span class="sd-av">${esc(me?me.name.slice(-2):'나')}</span><span>${me?`<b>${esc(me.name)}</b><br>${esc(me.team)}`:'작성자 정보 입력'}</span></button>`;
+  if(S.role==='admin')f+=`<button type="button" data-a="links"><span class="sd-av g">${IC.link}</span><span><b>링크 공유</b><br><small>MD · 담당자</small></span></button>`;
   if(STAFF()){const opts=S.role==='admin'?['admin','manager','md']:['manager','md'];
     f+=`<div class="sd-role"><span>화면</span><div class="segc sm">${opts.map(r=>`<button type="button" class="${ROLE()===r?'on':''}" data-a="viewAs" data-r="${r}">${ROLE_N[r]}</button>`).join('')}</div></div>`}
-  if(PF){f+=STAFF()?`<button type="button" data-a="pfOut" title="${esc(PF.email)}"><span class="sd-av g">${IC.me}</span><span><b>${ROLE_N[S.role]}</b> · 로그아웃<br><small>${esc(PF.email)}</small></span></button>`:`<button type="button" data-a="pfIn"><span class="sd-av g">${IC.me}</span><span>관리자 · 담당자 로그인</span></button>`}
+  /* 관리자: 구글 로그인 · 로그아웃 / 담당자: 링크로 들어와 로그아웃 없음(로그아웃하면 링크를 다시 받아야 해서) · 이름 바꾸기 + 관리자 로그인 / MD: 관리자 로그인 */
+  if(PF){const ms=LS.get('meStaff',null);
+    if(S.role==='admin')f+=`<button type="button" data-a="pfOut" title="${esc(PF.email)}"><span class="sd-av g">${IC.me}</span><span><b>관리자</b> · 로그아웃<br><small>${esc(PF.email)}</small></span></button>`;
+    else if(S.role==='manager')f+=`<button type="button" data-a="meStaff"><span class="sd-av g">${IC.me}</span><span><b>${esc(ms&&ms.name||'담당자')}</b><br><small>${esc(ms&&ms.team||'브랜드전략팀')} · 이름 바꾸기</small></span></button>`+`<button type="button" data-a="pfIn"><span class="sd-av g">${IC.me}</span><span>${PF.demo?'시험 모드 · 권한 바꾸기':'관리자 로그인'}</span></button>`;
+    else f+=`<button type="button" data-a="pfIn"><span class="sd-av g">${IC.me}</span><span>관리자 로그인</span></button>`}
   $('#sdFoot').innerHTML=f}
 function renderTabbar(){const tl=['today','plan-camp','collect-products','slots'].filter(routeOK),TT={today:'투데이','plan-camp':'기획','collect-products':'취합',slots:'편성'},ICK={today:'today','plan-camp':'plan','collect-products':'collect',slots:'slots'};
   const grpOf=r=>r.split('-')[0];
@@ -361,7 +402,10 @@ function render(){if(editing()){render.pend=true;return}
 
 /* ───────── 동작 ───────── */
 function go(r){S.view=null;if(location.hash.slice(1)===r){S.route=r;sched();window.scrollTo(0,0)}else location.hash=r}
-const ACT={pfIn:()=>{if(!PF)return;if(PF.demo){sheet({t:'시험 모드 · 권한 고르기',ok:null,html:`<div class="grp">${['admin','manager','md'].map(r=>`<button type="button" class="row2" data-a="demoRole" data-r="${r}" style="width:100%;border:0;background:none;text-align:left"><span>${ROLE_N[r]}</span></button>`).join('')}</div>`});return}PF.login()},
+const ACT={pfIn:async()=>{if(!PF)return;
+    /* 담당자가 잘못 눌러 MD로 바뀌지 않게 한 번 물어봄 (관리자가 담당자 링크로 열어 본 브라우저에서 관리자로 돌아갈 때 씀) */
+    if(!PF.demo&&S.role==='manager'&&!(await ask('관리자로 로그인할까요?','관리자 계정이 아니면 이 브라우저는 MD 화면으로 바뀌어요.','로그인')))return;
+    if(PF.demo){sheet({t:'시험 모드 · 권한 고르기',ok:null,html:`<div class="grp">${['admin','manager','md'].map(r=>`<button type="button" class="row2" data-a="demoRole" data-r="${r}" style="width:100%;border:0;background:none;text-align:left"><span>${ROLE_N[r]}</span></button>`).join('')}</div>`});return}PF.login()},
   demoRole:el=>PF.login(el.dataset.r),
   pfOut:async()=>{if(PF&&(await ask('로그아웃할까요?','MD 화면으로 돌아가요.','로그아웃')))PF.logout()},
   go:el=>go(el.dataset.t),
@@ -373,6 +417,17 @@ const ACT={pfIn:()=>{if(!PF)return;if(PF.demo){sheet({t:'시험 모드 · 권한
   viewAs:el=>{const r=el.dataset.r;S.as=r===S.role?'':r;S.view=null;sched();window.scrollTo(0,0)},
   visEdit:el=>visSheet(el.dataset.k),
   me:()=>meSheet(),
+  meStaff:()=>meSheet(null,'meStaff'),
+  links:()=>linkSheet(),
+  lkCopy:el=>copy(el.dataset.u,'링크를 복사했어요'),
+  /* 바꾸는 동안에는 예전 링크를 복사하지 못하게 창을 '불러오는 중'으로 두고, 새 링크가 보인 뒤에 알림 */
+  lkNew:async()=>{if(!(await ask('새 담당자 링크를 만들까요?','지금 링크로는 더 이상 들어올 수 없어요. 이미 들어온 담당자는 그대로예요.','새 링크')))return;
+    lkBusy();const ok=await lkRotate();await lkLoad();if(ok)toast('새 링크를 만들었어요')},
+  lkOut:async el=>{const id=el.dataset.id;if(!id||!S.db)return;if(!(await ask('담당자에서 내보낼까요?','이 사람은 MD 화면으로 바뀌어요. 다시 못 들어오게 담당자 링크도 새로 바뀌어요.','내보내기',1)))return;
+    /* 링크를 먼저 바꾸고 명단에서 뺌 (링크 바꾸기가 실패하면 내보내지 않음 → 예전 링크로 다시 들어오는 일 없게) */
+    lkBusy();if(!(await lkRotate())){await lkLoad();return}
+    let ok=true;try{await S.db.doc('staff/'+id).delete()}catch(e){ok=false}
+    await lkLoad();toast(ok?'내보냈어요':'내보내지 못했어요')},
   talkNew:el=>talkSheet(el.dataset.k),
   cpk:el=>{const box=el.closest('.cpk'),multi=!!box.dataset.multi,v=el.dataset.v,hid=box.querySelector('input[type=hidden]'),etc=box.querySelector('.cpe');
     if(multi)el.classList.toggle('on');else box.querySelectorAll('.cpo').forEach(b=>b.classList.toggle('on',b===el));
@@ -419,6 +474,7 @@ function boot(){
     const [user,db]=await Promise.all([CL&&CL.use?CL.use('user').catch(()=>null):null,CL&&CL.use?CL.use('db').catch(()=>null):null]);
     if(user){try{S.uid=(await user.id())||''}catch(e){}try{S.role=user.role?(await user.role())||'md':((await user.isOwner())?'admin':'md')}catch(e){}try{if((await user.can('data.write'))===false)S.ro=true}catch(e){}}
     S.db=db;S.boot=false;if(!db){clearTimeout(tm);sched();return}
+    if(PF&&PF.joined)toast('담당자로 들어왔어요');else if(PF&&PF.joinErr)toast('지금은 쓸 수 없는 담당자 링크예요. 관리자에게 새 링크를 받아 주세요');else if(PF&&PF.netErr)toast('연결이 불안정해요. 잠시 후 새로고침해 주세요');
     db.collection('camps').onSnapshot(q=>{if(!q.metadata.fromCache){clearTimeout(tm);S.slow=false}S.camps=q.docs.map(d=>({id:d.id,...d.data()}));S.got.camps=true;pickCamp();migrate();sched()},e=>{clearTimeout(tm);S.err=(e&&e.code)||'error';S.got.camps=true;sched()});
     sched()})()}
 document.addEventListener('DOMContentLoaded',boot);

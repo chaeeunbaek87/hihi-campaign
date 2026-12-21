@@ -5,14 +5,24 @@
 'use strict';
 var CFG=window.FIREBASE_CONFIG||{};
 var low=function(a){return (a||[]).map(function(s){return String(s).trim().toLowerCase()}).filter(Boolean)};
-var ADMINS=low(window.ADMIN_EMAILS),MANAGERS=low(window.MANAGER_EMAILS);
+var ADMINS=low(window.ADMIN_EMAILS);
 /* 주소 끝에 ?demo 를 붙이면 실제 데이터와 상관없이 이 브라우저에서만 시험해 볼 수 있음 */
 var DEMO=/[?&]demo\b/.test(location.search);
 var LIVE=!DEMO&&!!(CFG.apiKey&&CFG.projectId&&window.firebase);
 var COLLS=['camps','mods','slots','rows','asks','talk','samp'];
-/* role: admin(관리자) · manager(담당자) · md */
-var P=window.PLATFORM={live:LIVE,demo:DEMO,ready:null,email:'',admin:false,role:'md',uid:''};
-function roleOf(email){return ADMINS.indexOf(email)>=0?'admin':MANAGERS.indexOf(email)>=0?'manager':'md'}
+/* role: admin(관리자 · 구글 로그인) · manager(담당자 · 관리자가 보낸 담당자 링크로 들어옴) · md(그냥 사이트 주소로 들어옴) */
+var P=window.PLATFORM={live:LIVE,demo:DEMO,ready:null,email:'',admin:false,role:'md',uid:'',joined:false,joinErr:false,netErr:false};
+function roleOf(email){return ADMINS.indexOf(email)>=0?'admin':'md'}
+/* 담당자 링크: 주소에 ?join=비밀값 이 붙어 있으면 이 브라우저를 담당자 명단(staff/내 uid)에 올림.
+   한 번 들어오면 주소에서 비밀값을 지움 (주소창을 복사해 보내도 비밀값이 새지 않게) */
+var JOIN=(function(){var m=/[?&]join=([A-Za-z0-9_-]{8,64})/.exec(location.search);return m?m[1]:''})();
+function dropJoin(){if(!/[?&]join=/.test(location.search))return;
+  try{var q=location.search.slice(1).split('&').filter(function(s){return s&&!/^join=/.test(s)}).join('&');history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash)}catch(e){}}
+function uaShort(){var u=navigator.userAgent||'',os=/iPhone|iPad/.test(u)?'iOS':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS X/.test(u)?'Mac':'',
+  br=/Edg\//.test(u)?'Edge':/Whale\//.test(u)?'Whale':/Chrome\//.test(u)?'Chrome':/Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'';return [os,br].filter(Boolean).join(' · ')}
+/* 이 브라우저에 담당자 이름이 남아 있으면(예전에 이름 바꾸기를 했으면) 명단에 올릴 때 같이 적음 */
+function myName(){try{var m=JSON.parse(localStorage.getItem('hihi.meStaff')||'null')||{};return {name:String(m.name||'').slice(0,40),team:String(m.team||'').slice(0,40)}}catch(e){return {name:'',team:''}}}
+function staffDoc(key){var n=myName();return {key:key,at:Date.now(),ua:uaShort(),name:n.name,team:n.team}}
 
 function codeOf(e){var c=(e&&e.code)||'';c=String(c).replace(/^firestore\//,'');
   return c==='permission-denied'||c==='unauthenticated'?'invalid_argument':c==='resource-exhausted'?'quota_exceeded':c==='unavailable'||c==='deadline-exceeded'?'unavailable':c||'error'}
@@ -27,14 +37,41 @@ function liveSetup(){
   try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
   P.ready=new Promise(function(res){
     var first=true;
+    var denied=function(e){var c=String((e&&e.code)||'').replace(/^firestore\//,'');return c==='permission-denied'||c==='unauthenticated'};
     auth.onAuthStateChanged(function(u){
-      if(!u){auth.signInAnonymously().catch(function(e){P.authErr=codeOf(e);res()});return}
-      P.uid=u.uid;P.email=(u.email||'').toLowerCase();P.role=u.isAnonymous?'md':roleOf(P.email);P.admin=P.role!=='md';
-      if(first){first=false;res()}else location.reload();
+      /* 익명 접속이 안 되면(연결 문제 등) 주소의 담당자 비밀값을 남겨 둠 → 새로고침하면 다시 시도.
+         로그아웃 직후에 실패하면 화면이 예전 권한으로 남지 않게 새로고침 */
+      if(!u){auth.signInAnonymously().catch(function(e){P.authErr=codeOf(e);if(first){first=false;res()}else location.reload()});return}
+      P.uid=u.uid;P.email=(u.email||'').toLowerCase();
+      /* 담당자 비밀값은 페이지를 처음 열 때 한 번만 씀 (그 뒤 로그아웃 등으로 바뀐 계정에 다시 쓰지 않게) */
+      var j=first?JOIN:'',settled=false,keep=false,tm=null;JOIN='';
+      var done=function(role,keepJoin){if(settled)return;settled=true;clearTimeout(tm);
+        P.role=role;P.admin=role!=='md';if(!keepJoin)dropJoin();
+        if(!first){location.reload();return}
+        first=false;
+        /* 담당자 링크로 열어 본 브라우저에서 관리자로 로그인했으면, 그 브라우저의 예전 담당자 자리는 지움 */
+        try{var pa=sessionStorage.getItem('hihi.prevAnon');if(pa){sessionStorage.removeItem('hihi.prevAnon');if(role==='admin'&&pa!==u.uid)fs.doc('staff/'+pa).delete().catch(function(){})}}catch(e){}
+        res()};
+      if(!u.isAnonymous&&roleOf(P.email)==='admin'){done('admin');return}
+      /* 그 밖의 사람: 담당자 명단에 있으면 담당자, 없으면 MD. 담당자 링크로 처음 왔으면 명단에 올림.
+         규칙이 막으면(비밀값이 바뀜 · 규칙을 아직 안 붙여 넣음) '쓸 수 없는 링크', 연결 문제면 '새로고침' 안내 */
+      var fail=function(e){if(denied(e)){if(j)P.joinErr=true}else{P.netErr=true;keep=!!j}return false};
+      tm=setTimeout(function(){P.netErr=true;done('md',!!j)},9000);
+      var ref=fs.doc('staff/'+u.uid);
+      ref.get().then(function(s){
+        if(s.exists)return true;
+        if(!j)return false;
+        return ref.set(staffDoc(j)).then(function(){P.joined=true;return true},function(e){
+          /* 같은 링크를 두 탭에서 동시에 열면 늦은 쪽은 막힘 → 이미 명단에 올랐는지 다시 보고, 올랐으면 성공 */
+          if(!denied(e))return fail(e);
+          return ref.get().then(function(s2){if(s2.exists){P.joined=true;return true}return fail(e)},function(e2){return fail(e2)})});
+      },fail).then(function(ok){done(ok?'manager':'md',keep)});
     });
   });
-  P.login=function(){var pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
-    return auth.signInWithPopup(pr).catch(function(e){if(e&&e.code==='auth/popup-blocked')return auth.signInWithRedirect(pr);alert('로그인하지 못했어요. ('+(e&&e.code||'오류')+')')})};
+  P.login=function(){try{var cu=auth.currentUser;if(cu&&cu.isAnonymous)sessionStorage.setItem('hihi.prevAnon',cu.uid)}catch(e){}
+    var pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+    return auth.signInWithPopup(pr).catch(function(e){var c=(e&&e.code)||'';if(c==='auth/popup-blocked')return auth.signInWithRedirect(pr);
+      if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;alert('로그인하지 못했어요. ('+(c||'오류')+')')})};
   P.logout=function(){return auth.signOut()};
   function D(path){var r=fs.doc(path);return{id:r.id,path:path,
     get:function(){return r.get()},
@@ -68,6 +105,9 @@ function demoSetup(){
     onSnapshot:function(fn){var s={p:p,fn:fn};subs.push(s);setTimeout(function(){fn(snap(p))},10);return function(){var i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}}}}
   P.db={doc:D,collection:function(c){return Q(c,[])}};
   P.role=localStorage.getItem('hihi.demo.role')||'admin';if(['admin','manager','md'].indexOf(P.role)<0)P.role='admin';
+  /* 시험 모드에서도 담당자 링크(?demo&join=…)를 열면 담당자로 바뀜 */
+  /* 이미 담당자면 실제 사이트처럼 아무 일 없음 */
+  if(JOIN){if(P.role!=='manager'){var sk=docs['keys/staff'];if(sk&&sk.key===JOIN){P.role='manager';localStorage.setItem('hihi.demo.role','manager');docs['staff/demo-manager']=staffDoc(JOIN);persist();P.joined=true}else P.joinErr=true}dropJoin()}
   P.admin=P.role!=='md';P.uid=P.admin?'demo-'+P.role:'demo-md';P.email=P.admin?'demo@local':'';
   P.ready=Promise.resolve();
   P.login=function(r){localStorage.setItem('hihi.demo.role',r||'admin');location.reload()};

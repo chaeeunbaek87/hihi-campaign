@@ -2,20 +2,43 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // 관리자 · 담당자 구글 계정 — config.js의 ADMIN_EMAILS · MANAGER_EMAILS와 똑같이, 소문자로 적어 주세요.
-    // (MD 노출 설정처럼 관리자만 쓰는 기능은 사이트 화면에서 나눠요. 여기에는 두 목록을 모두 넣어요.)
-    function isStaff() {
+    // 관리자 구글 계정 — config.js의 ADMIN_EMAILS와 똑같이, 소문자로 적어 주세요.
+    function isAdmin() {
       return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in [
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '').lower() in [
           'chaeeunbaek87@gmail.com'
-          // , '담당자구글계정@gmail.com'
         ];
     }
     function signedIn() { return request.auth != null; }
+    // 담당자: 관리자가 보낸 담당자 링크로 들어와 staff 명단에 오른 사람
+    function isStaff() {
+      return isAdmin()
+        || (signedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid)));
+    }
+
+    // 담당자 링크 비밀값: 관리자만
+    match /keys/{id} { allow read, write: if isAdmin(); }
+
+    // 담당자 명단: 담당자 링크의 비밀값이 맞아야 자기 자리를 만들 수 있어요. 내보내기는 관리자만.
+    match /staff/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['key', 'at', 'ua', 'name', 'team'])
+        && request.resource.data.key == get(/databases/$(database)/documents/keys/staff).data.key;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'team', 'ua']);
+      allow delete: if isAdmin();
+    }
 
     // 기획 · 일정 · 편성 · HTML 초안: 누구나 읽기, 관리자 · 담당자만 수정
-    match /camps/{id} { allow read: if signedIn(); allow write: if isStaff(); }
+    // 새 기획전 만들기 · 지우기, MD 노출 설정(vis), 취합 잠금(lock)은 관리자만
+    match /camps/{id} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (isStaff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['vis', 'lock']));
+    }
     match /mods/{id}  { allow read: if signedIn(); allow write: if isStaff(); }
     match /slots/{id} { allow read: if signedIn(); allow write: if isStaff(); }
     match /samp/{id}  { allow read: if signedIn(); allow write: if isStaff(); }
