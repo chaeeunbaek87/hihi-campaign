@@ -2,15 +2,13 @@
    테마 기본 정보: 문서처럼 그 자리에서 바로 편집 (팝업 없음)
      · 위 속성(기획전명 · 운영 기간 · 참여 팀 · 콘텐츠 ID)은 고치는 즉시 camps에 저장
      · 아래 서식 문서는 camps.themeDoc · 테마/스토리/이미지 경로 행은 camps.theme/story/folder에도 맞춰 저장 (다른 화면이 그대로 씀)
-     · 오른쪽(좁으면 아래): 투데이와 같은 일정 캘린더 + 13단계 목록
+     · 맨 아래 빈 줄에 적으면 새 속성 행(좌 회색 항목 → Enter/Tab → 우 검정 내용) · 키 규칙은 아래 '문서 편집 규칙'
+     · 오른쪽(좁으면 아래): 투데이와 같은 일정 캘린더 + 진행 단계 목록
    보고 자료: 메모장처럼 여러 개 · camps.notes = [{id, t, html, upd}] (배열 통째로 저장)
      · 예전 report 형식은 첫 메모 '보고 자료'로 보여 주고, 처음 고칠 때 notes로 옮김 (report.mig 표시) */
 css(`
 .th-grid{--tbtop:71px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
-.th-grid>.th-paper,.th-side{max-width:860px}
-@media (min-width:1280px){.th-grid{grid-template-columns:minmax(0,860px) 360px;justify-content:start}}
-@media (min-width:1440px){.th-grid{grid-template-columns:minmax(0,860px) 400px}}
-@media (min-width:1680px){.th-grid{grid-template-columns:minmax(0,860px) 440px}}
+@media (min-width:1280px){.th-grid{grid-template-columns:minmax(0,1fr) clamp(360px,30%,520px)}}
 .th-side{display:grid;gap:16px;min-width:0}
 #app .th-side .pn{padding:16px;border-radius:12px}
 #app .th-side .cal-h{flex-wrap:wrap;row-gap:8px}
@@ -81,7 +79,7 @@ a.th-lk:hover{text-decoration:underline}
 /* 보고 자료 · 메모 */
 .th-memo{--tbtop:71px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 @media (min-width:900px){.th-memo{grid-template-columns:236px minmax(0,1fr)}}
-@media (min-width:1280px){.th-memo{grid-template-columns:272px minmax(0,860px)}}
+@media (min-width:1280px){.th-memo{grid-template-columns:clamp(272px,22%,360px) minmax(0,1fr)}#app .th-paper .th-props,#app .th-paper .th-nh,#app .th-paper .rte .rte-ed{padding-left:max(36px,calc((100% - 1080px) / 2));padding-right:max(36px,calc((100% - 1080px) / 2))}#app .th-paper .th-meta{margin-left:max(36px,calc((100% - 1080px) / 2));margin-right:max(36px,calc((100% - 1080px) / 2))}}
 .th-nl{min-width:0;padding:6px;background:var(--pn);border:1px solid var(--ln);border-radius:12px}
 @media (min-width:900px){.th-nl{position:sticky;top:calc(var(--tbtop) + 12px);max-height:calc(100vh - var(--tbtop) - 32px);overflow-y:auto;overscroll-behavior:contain}}
 @media (max-width:899px){.th-nl{max-height:280px;overflow-y:auto}}
@@ -163,7 +161,7 @@ function th_sync(c,html){const t=document.createElement('template');t.innerHTML=
     const val=htmlText(v.innerHTML).trim();if(val!==String(c[f]||'').trim())up[f]=val});
   return up}
 let th_docCid=null;
-RTE.th_doc=html=>{const c=th_camp(th_docCid);if(!c)return false;th_ovSet('d:'+c.id,html);return W.upd('camps/'+c.id,{themeDoc:html,...th_sync(c,html)})};
+RTE.th_doc=html=>{const c=th_camp(th_docCid);if(!c)return false;html=th_eStrip(html);th_ovSet('d:'+c.id,html);return W.upd('camps/'+c.id,{themeDoc:html,...th_sync(c,html)})};
 
 /* ───────── 테마 기본 정보 · 속성 (바로 저장) ───────── */
 function th_saveName(cid,v){v=String(v||'').trim();const c=th_camp(cid);if(!c||!v||v===c.name)return;W.upd('camps/'+cid,{name:v})}
@@ -193,7 +191,7 @@ function th_props(c,can){const days=th_okD(c.open)&&th_okD(c.close)?Math.round((
   if(!can){const tm=(c.teams||[]).filter(Boolean);
     return `<div class="th-props ro">${row('기획전명',`<span class="th-tx b">${esc(c.name||'')}</span>`)}${row('운영 기간',`<span class="th-tx">${esc(md(c.open)+' – '+md(c.close))}</span>${meta}`)}${row('참여 팀',tm.length?`<span class="th-tags">${tm.map(t=>`<span>${esc(t)}</span>`).join('')}</span>`:'<span class="th-tx e">-</span>')}${c.contentId?row('콘텐츠 ID',`<span class="th-tx">${esc(c.contentId)}</span>${pv}`):''}</div>`}
   /* 운영 기간이 '기획전 운영' 단계와 어긋나면 단계 날짜를 다시 잡는 버튼 (cal.js planReset · 확인 후 실행) */
-  const run=planOf(c).find(x=>x&&x.kind==='step'&&x.n==='기획전 운영'),off=!!run&&(run.s!==c.open||evEnd(run)!==c.close);
+  const run=planOf(c).find(x=>cal_isTpl(x)&&x.n==='기획전 운영'),off=!!run&&(run.s!==c.open||evEnd(run)!==c.close);
   return `<div class="th-props gx" data-cid="${esc(c.id)}">`+
     row('기획전명',`<input class="th-in b" data-th="name" value="${esc(c.name||'')}" placeholder="기획전명" aria-label="기획전명" autocomplete="off">`)+
     row('운영 기간',`<span class="th-per"><input type="date" class="th-dt" data-th="open" value="${esc(c.open||'')}" aria-label="오픈일"><i>–</i><input type="date" class="th-dt" data-th="close" value="${esc(c.close||'')}" aria-label="종료일"></span>${meta}${off?'<button type="button" class="th-lk" data-a="planReset">진행 단계도 옮기기</button>':''}`)+
@@ -201,8 +199,8 @@ function th_props(c,can){const days=th_okD(c.open)&&th_okD(c.close)?Math.round((
     row('콘텐츠 ID',`<input class="th-in n" data-th="content" value="${esc(c.contentId||'')}" placeholder="예: 100000269" inputmode="numeric" aria-label="콘텐츠 ID" autocomplete="off">${pv}`)+
     '</div>'}
 
-/* 13단계 목록 · 누르면 일정 팝업(evSheet) · 왼쪽 동그라미로 완료 표시 */
-function th_steps(c){const can=A()&&!S.ro,xs=planSorted(c,MDV()).filter(e=>e.kind==='step'),done=xs.filter(e=>e.done).length;
+/* 진행 단계 목록 · 누르면 일정 팝업(evSheet) · 왼쪽 동그라미로 완료 표시 */
+function th_steps(c){const can=A()&&!S.ro,xs=planSorted(c,MDV()),done=xs.filter(e=>e.done).length;
   if(!xs.length)return sh('진행 단계','',1)+'<p class="note">등록된 단계가 없어요</p>';
   return sh('진행 단계',`<span class="th-cnt">${done}/${xs.length} 완료</span>`,1)+`<div class="th-steps">${xs.map(e=>{const st=evSt(e),who=evWho(e),end=evEnd(e);
     return `<div class="th-st ${st}">${can?`<button type="button" class="ck${e.done?' on':''}" data-a="calDone" data-id="${esc(e.id)}" aria-label="${esc(e.n)} ${e.done?'완료 취소':'완료'}" aria-pressed="${!!e.done}">${IC.check}</button>`:`<i class="th-dot ${st}"></i>`}<button type="button" class="th-stb" data-a="calEv" data-id="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc(md(e.s)+(end!==e.s?' – '+md(end):'')+(who?' · '+who:''))}</small></button><span class="th-pl ${st}">${th_ST[st]}</span></div>`}).join('')}</div>`}
@@ -224,8 +222,144 @@ function th_fillApply(ed,plan,doc){plan.forEach(p=>{if(p.el){p.el.innerHTML=p.h|
 /* 이미 적어 둔 내용이 바뀌는지 (줄 머리 '- 혜택:'은 빼고 봄) */
 const th_fillOver=p=>!!p.el&&!!th_tx(p.el.textContent).replace(/^[-–·•ㆍ]?\s*(혜택|이벤트)\s*[:：]/,'').trim()&&th_tx(p.el.textContent)!==th_txt(p.h);
 
+/* ───────── 문서 편집 규칙 (테마 기본 정보 · 보고 자료 종이 안) ─────────
+   속성 행(table.kv) = 왼쪽 회색 항목 칸(td.k) + 오른쪽 검정 내용 칸(td.v)
+   · 테마 기본 정보: 맨 아래 빈 줄에 커서가 오면(클릭 · 화살표) 그 자리에 새 속성 행이 생기고 항목 칸부터 적음
+     (아무것도 안 적고 나가면 사라짐 · 바로 위가 속성 표면 그 표에 이어 붙이고, 아니면 새 속성 표를 시작)
+   · 항목 칸 Enter · Tab → 같은 행 내용 칸 끝 / 내용 칸 Enter → 칸 안에서 줄 바꿈 (지금 행들과 같음)
+   · 표 안 Tab → 다음 칸 (마지막 칸이면 새 행) · Shift+Tab → 앞 칸 / 목록에서는 들여쓰기 · 내어쓰기 / 그 밖에서는 아무것도 안 함
+     (Tab으로 커서가 문서 밖 엉뚱한 곳으로 나가지 않음)
+   · Backspace → 앞 글자만 지움 · 내용 칸 맨 앞이면 같은 행 항목 끝으로 · 빈 행의 항목 칸 맨 앞이면 그 행을 지우고 바로 윗줄 끝으로
+     · 표 바로 아래 줄 맨 앞이면 표 마지막 칸 끝으로 (브라우저가 표 전체를 골라 커서가 맨 위 '테마'로 튀던 것 막음)
+   · Delete → 칸 끝 · 표 바로 앞에서는 아무것도 안 함 (빈 줄이면 그 줄만 지움)
+   · 항목 칸에 붙여 넣으면 한 줄 글자로 · 항목 · 내용이 모두 빈 행은 저장하지 않음 */
+const th_eOf=n=>{const e=n&&(n.nodeType===1?n:n.parentNode),ed=e&&e.closest?e.closest('.rte-ed[contenteditable="true"]'):null;return ed&&ed.closest('#app .th-paper')?ed:null};
+const th_eDoc=ed=>!!ed.closest('[data-rte="th_doc"]');
+/* 편집 중인(포커스가 있는) 종이 편집기 */
+const th_eAct=n=>{const ed=th_eOf(n);return ed&&document.activeElement===ed?ed:null};
+const th_eEl=n=>n&&(n.nodeType===1?n:n.parentNode);
+/* 커서가 있는 표 칸 · kv: 속성 행 칸만 */
+function th_eCell(n,ed,kv){const e=th_eEl(n),td=e&&e.closest?e.closest('td,th'):null;if(!td||!ed.contains(td))return null;
+  return !kv||(td.closest('table').classList.contains('kv')&&(td.classList.contains('k')||td.classList.contains('v')))?td:null}
+/* 보이는 내용이 있는지 (공백 · 빈 줄만 있으면 false) */
+const th_eVis=n=>!!n&&(n.nodeType===3?/[^\s\u200b]/.test(n.data):n.nodeType===1&&(/^(TABLE|HR|UL|OL)$/.test(n.nodeName)||!!th_tx(String(n.textContent).replace(/\u200b/g,''))||!!n.querySelector('hr,table,li')));
+const th_eWs=n=>!!n&&(n.nodeType===8||(n.nodeType===3&&!/[^\s\u200b]/.test(n.data)));
+const th_eTop=(n,ed)=>{while(n&&n.parentNode!==ed)n=n.parentNode;return n||null};
+const th_eSib=(n,f)=>{let x=n&&n[f];while(x&&th_eWs(x))x=x[f];return x||null};
+const th_eAt=(ed,i,back)=>{let x=ed.childNodes[back?i-1:i];while(x&&th_eWs(x))x=back?x.previousSibling:x.nextSibling;return x||null};
+/* 커서가 box 맨 앞(end: 맨 끝)인지 · 사이에 보이는 글자 · 줄바꿈이 없으면 맨 앞 (끝의 자리 표시 줄바꿈 하나는 줄로 치지 않음) */
+function th_eEdge(box,r,end){const x=document.createRange();
+  try{if(end){x.setStart(r.endContainer,r.endOffset);x.setEnd(box,box.nodeType===3?box.length:box.childNodes.length)}else{x.setStart(box,0);x.setEnd(r.startContainer,r.startOffset)}}catch(err){return false}
+  const f=x.cloneContents();if(/[^ \t\n\r\u200b]/.test(f.textContent)||f.querySelector('hr,img,table,li'))return false;
+  const br=f.querySelectorAll('br').length;return end?br<=1:!br}
+/* 커서를 n의 맨 앞(end: 맨 끝 글자 뒤)에 둠 */
+function th_eTo(n,end){if(!n||!n.isConnected)return;const r=document.createRange();
+  if(n.nodeType===3)r.setStart(n,end?n.length:0);
+  else if(n.nodeType!==1||/^(BR|HR|IMG)$/.test(n.nodeName)){if(end)r.setStartAfter(n);else r.setStartBefore(n)}
+  else if(!end)r.setStart(n,0);
+  else{let x=n;for(;;){const l=x.lastChild;if(!l){r.setStart(x,0);break}if(l.nodeType===3){r.setStart(l,l.length);break}if(l.nodeType!==1||/^(BR|HR|IMG|TABLE)$/.test(l.nodeName)){r.setStartBefore(l);break}x=l}}
+  r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);
+  const el=th_eEl(r.startContainer);if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'})}
+const th_eDirty=ed=>{const b=ed.closest('.rte');if(b)rteDirty(b)};
+const th_eRowBlank=tr=>![...tr.cells].some(th_eVis);
+/* 빈 행 추가 (tr 다음 · 없으면 body 끝) · data-thnew: 비워 둔 채 커서가 나가면 지움 (저장할 때는 이 표시가 빠짐) */
+function th_eRowAdd(tr,body){const nr=document.createElement('tr'),kv=(tr||body).closest('table').classList.contains('kv');nr.setAttribute('data-thnew','');
+  nr.innerHTML=kv?'<td class="k"><br></td><td class="v"><br></td>':'<td><br></td>'.repeat(Math.max(1,tr?tr.cells.length:1));
+  if(tr)tr.after(nr);else body.appendChild(nr);return nr}
+/* 빈 행 지우기 → 바로 윗줄 끝으로 (윗줄이 없으면 아랫줄 앞으로) */
+function th_eRowDel(tr,ed){const tb=tr.closest('table'),rs=[...tb.rows],i=rs.indexOf(tr),pv=rs[i-1],nx=rs[i+1];tr.remove();
+  if(pv&&pv.cells.length)th_eTo(pv.cells[pv.cells.length-1],1);
+  else if(nx&&nx.cells.length)th_eTo(nx.cells[0],0);
+  else{const top=tb.parentNode===ed,up=top?th_eSib(tb,'previousSibling'):null,dn=top?th_eSib(tb,'nextSibling'):null;
+    if(up){tb.remove();th_eTo(up,1)}else if(dn&&dn.nodeName!=='TABLE'){tb.remove();th_eTo(dn,0)}
+    else{const p=document.createElement('p');p.innerHTML='<br>';tb.replaceWith(p);th_eTo(p,0)}}
+  th_eDirty(ed)}
+function th_eTab(td,back){const tr=td.parentNode,tb=td.closest('table');if(!tr||!tb||!tr.isConnected)return;
+  const rs=[...tb.rows],ri=rs.indexOf(tr),cs=[...tr.cells],ci=cs.indexOf(td);
+  if(back){if(ci>0)th_eTo(cs[ci-1],1);else{const pv=rs[ri-1];if(pv&&pv.cells.length)th_eTo(pv.cells[pv.cells.length-1],1)}return}
+  if(ci<cs.length-1){th_eTo(cs[ci+1],1);return}
+  const nx=rs[ri+1];if(nx&&nx.cells.length){th_eTo(nx.cells[0],1);return}
+  if(!th_eRowBlank(tr))th_eTo(th_eRowAdd(tr).cells[0],0)}
+/* Backspace · 처리했으면 true (브라우저 기본 동작을 막음) */
+function th_eBack(ed,r){const n=r.startContainer,td=th_eCell(n,ed,1);
+  if(td){if(!th_eEdge(td,r))return false;const tr=td.parentNode,cs=[...tr.cells],i=cs.indexOf(td);
+    if(i>0)th_eTo(cs[i-1],1);else if(th_eRowBlank(tr))th_eRowDel(tr,ed);return true}
+  if(th_eCell(n,ed))return false;
+  let blk=null,up;
+  if(n===ed)up=th_eAt(ed,r.startOffset,1);
+  else{blk=th_eTop(n,ed);if(!blk||!th_eEdge(blk,r))return false;up=th_eSib(blk,'previousSibling')}
+  if(!up||up.nodeName!=='TABLE')return false;
+  if(blk&&!th_eVis(blk)&&th_eSib(blk,'nextSibling')){blk.remove();th_eDirty(ed)}
+  const lr=up.rows[up.rows.length-1];th_eTo(lr&&lr.cells.length?lr.cells[lr.cells.length-1]:up,1);return true}
+/* Delete · 처리했으면 true */
+function th_eFwd(ed,r){const n=r.endContainer,td=th_eCell(n,ed);
+  if(td)return th_eEdge(td,r,1);
+  let blk=null,dn;
+  if(n===ed)dn=th_eAt(ed,r.endOffset,0);
+  else{blk=th_eTop(n,ed);if(!blk||!th_eEdge(blk,r,1))return false;dn=th_eSib(blk,'nextSibling')}
+  if(!dn||dn.nodeName!=='TABLE')return false;
+  if(blk&&!th_eVis(blk)){blk.remove();th_eDirty(ed);const fr=dn.rows[0];th_eTo(fr&&fr.cells.length?fr.cells[0]:dn,0)}
+  return true}
+/* 한글 입력(조합) 중에 누른 Tab은 글자가 확정된 뒤에 옮김 */
+function th_eIme(f){let d=0;const run=()=>{if(d)return;d=1;document.removeEventListener('compositionend',run,true);setTimeout(f,0)};document.addEventListener('compositionend',run,true);setTimeout(run,400)}
+/* 테마 기본 정보 맨 아래 빈 줄 → 새 속성 행 (아래에 내용이 있는 빈 줄은 그대로 빈 줄) */
+function th_eSlot(ed,n,off){const ks=[...ed.childNodes];let i;
+  if(n===ed)i=off;else{const top=th_eTop(n,ed);if(!top||th_eVis(top))return;i=ks.indexOf(top)}
+  if(i<0||ks.slice(i).some(th_eVis))return;
+  let j=i-1;while(j>=0&&!th_eVis(ks[j]))j--;
+  const last=j>=0?ks[j]:null;let tb=last&&last.nodeName==='TABLE'&&last.classList.contains('kv')?last:null;
+  if(!tb){tb=document.createElement('table');tb.className='kv';tb.setAttribute('data-thnew','');tb.appendChild(document.createElement('tbody'));if(last)last.after(tb);else ed.insertBefore(tb,ed.firstChild)}
+  const nx=th_eSib(tb,'nextSibling');if(!nx||th_eVis(nx)){const p=document.createElement('p');p.innerHTML='<br>';tb.after(p)}
+  const rs=tb.rows,lr=rs[rs.length-1];th_eTo((lr&&th_eRowBlank(lr)?lr:th_eRowAdd(null,tb.tBodies[0]||tb)).cells[0],0)}
+/* 비워 둔 새 행은 커서가 떠나면 지움 */
+function th_eGc(a){document.querySelectorAll('#app .th-paper tr[data-thnew]').forEach(tr=>{if(a&&tr.contains(a))return;
+  if(!th_eRowBlank(tr)){tr.removeAttribute('data-thnew');return}const tb=tr.closest('table');tr.remove();if(tb&&tb.hasAttribute('data-thnew')&&!tb.rows.length)tb.remove()})}
+/* 막 만든 빈 새 행의 회색 항목 칸에 여러 줄 · 표 · 목록이 들어오려 하면 → 그 행을 거두고 표 바로 아래 빈 줄에 넣음
+   (바로 아래가 빈 줄이 아니면 빈 줄을 하나 만들어서 넣음 · 아래에 있던 글은 건드리지 않음) */
+function th_eUnslot(){const s=getSelection(),e=s.rangeCount?th_eEl(s.anchorNode):null,td=e&&e.closest?e.closest('table.kv td.k'):null,tr=td&&td.closest('tr[data-thnew]');if(!tr||!th_eRowBlank(tr))return false;
+  const tb=tr.closest('table');let p=th_eSib(tb,'nextSibling');if(!p||th_eVis(p)){p=document.createElement('p');p.innerHTML='<br>';tb.after(p)}
+  tr.remove();if(tb.hasAttribute('data-thnew')&&!tb.rows.length)tb.remove();th_eTo(p,0);return true}
+function th_eSel(){const s=getSelection(),a=s.rangeCount?s.anchorNode:null,ed=a?th_eOf(a):null;
+  if(ed&&s.isCollapsed&&document.activeElement===ed&&th_eDoc(ed))th_eSlot(ed,a,s.anchorOffset);
+  th_eGc(s.rangeCount?s.anchorNode:null)}
+/* 저장할 때 항목 · 내용이 모두 빈 속성 행(과 행이 없는 속성 표)은 뺌 */
+function th_eStrip(h){if(!/<table/i.test(h||''))return h;const t=document.createElement('template');t.innerHTML=h;let ch=0;
+  t.content.querySelectorAll('table.kv').forEach(tb=>{[...tb.rows].forEach(tr=>{if(th_eRowBlank(tr)){tr.remove();ch=1}});if(!tb.rows.length){tb.remove();ch=1}});
+  return ch?t.innerHTML:h}
+/* 테마 문서는 늘 빈 줄로 끝나게 (새 행을 시작할 자리) */
+const th_eTail=h=>/<(p|div)(\s[^>]*)?>(\s|&nbsp;|<br\s*\/?>)*<\/\1>\s*$/i.test(h)?h:h+'<p><br></p>';
+/* 마우스를 누르고 있는 동안(끌어서 고르는 중)은 새 행을 만들지 않고, 뗀 뒤에 봄 */
+let th_eMd=0,th_eImeAt=0;
+document.addEventListener('mousedown',e=>{if(e.button===0)th_eMd=1},true);
+document.addEventListener('mouseup',()=>{if(!th_eMd)return;th_eMd=0;setTimeout(th_eSel,0)},true);
+document.addEventListener('selectionchange',()=>{if(!th_eMd)th_eSel()});
+document.addEventListener('keydown',e=>{if(th_eMd){th_eMd=0;th_eSel()}
+  if(e.defaultPrevented||e.altKey||e.metaKey)return;const k=e.key,tab=k==='Tab'||e.code==='Tab';if(!tab&&k!=='Backspace'&&k!=='Delete')return;
+  const s=getSelection();if(!s.rangeCount)return;const ed=th_eAct(s.anchorNode);if(!ed)return;
+  if(tab){if(e.ctrlKey)return;e.preventDefault();const sh=e.shiftKey;
+    const go=()=>{const q=getSelection();if(!q.rangeCount||!ed.isConnected)return;const nd=q.focusNode||q.anchorNode;if(th_eOf(nd)!==ed)return;
+      const td=th_eCell(nd,ed);if(td){th_eTab(td,sh);return}const el=th_eEl(nd),li=el&&el.closest?el.closest('li'):null;if(li&&ed.contains(li))document.execCommand(sh?'outdent':'indent')};
+    /* 한글 조합 중 Tab은 확정 뒤에 한 번만 (브라우저가 같은 Tab을 한 번 더 보내도 두 칸 가지 않게) */
+    if(e.isComposing||e.keyCode===229){th_eImeAt=Date.now();th_eIme(go)}else if(Date.now()-th_eImeAt<500)th_eImeAt=0;else go();return}
+  if(e.isComposing||e.keyCode===229||!s.isCollapsed)return;const r=s.getRangeAt(0);
+  if(k==='Backspace'?th_eBack(ed,r):th_eFwd(ed,r))e.preventDefault()});
+/* 항목 칸 Enter → 내용 칸 (한글 조합 중 Enter도 글자 확정 뒤 여기로 옴) · 화면 키보드의 지우기도 같은 규칙 */
+document.addEventListener('beforeinput',e=>{const t=e.inputType||'',s=getSelection();if(!s.rangeCount)return;const ed=th_eAct(s.anchorNode);if(!ed)return;
+  if(t==='insertParagraph'||t==='insertLineBreak'){const td=th_eCell(s.anchorNode,ed,1);if(!td||!td.classList.contains('k')||!td.contains(s.focusNode))return;
+    e.preventDefault();th_eTo([...td.parentNode.cells].find(x=>x.classList.contains('v'))||td,1);return}
+  if(!s.isCollapsed)return;const r=s.getRangeAt(0);
+  if(/^delete(Content|Word)Backward$/.test(t)){if(th_eBack(ed,r))e.preventDefault()}
+  else if(/^delete(Content|Word)Forward$/.test(t)){if(th_eFwd(ed,r))e.preventDefault()}});
+document.addEventListener('paste',e=>{const s=getSelection();if(!s.rangeCount)return;const ed=th_eAct(s.anchorNode),td=ed&&th_eCell(s.anchorNode,ed,1);if(!td||!td.classList.contains('k')||!td.contains(s.focusNode))return;
+  e.preventDefault();e.stopImmediatePropagation();const cd=e.clipboardData,raw=cd?cd.getData('text/plain'):'',h=cd?cd.getData('text/html'):'';
+  /* 맨 아래 새 행에 여러 줄(엑셀 표 포함)을 붙여 넣으면 → 표 아래 빈 줄에 그대로 (지금 문서 붙여 넣기와 같은 방식) */
+  if(/[\n\t]/.test(raw.trim())&&td.parentNode.hasAttribute('data-thnew')&&th_eUnslot()){document.execCommand('insertHTML',false,h?sanitize(h.replace(/<!--(?:Start|End)Fragment-->/g,'')):esc(raw).replace(/\n/g,'<br>'));return}
+  const t=th_tx(raw);if(t)document.execCommand('insertText',false,t)},true);
+/* 맨 아래 새 행에서 표 · 목록 버튼 → 그 행을 거두고 아래 빈 줄에 만듦 */
+document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.closest('.rte-tb button');if(!b||!/^(table|insertUnorderedList|insertOrderedList)$/.test(b.dataset.rc||'')||!b.closest('[data-rte="th_doc"]'))return;th_eUnslot()},true);
+
 VIEWS['plan-theme']=()=>{const c=C();if(!c)return emptyCamp('테마 기본 정보');const can=A()&&!S.ro;th_docCid=c.id;
-  const raw=th_ovGet('d:'+c.id,c.themeDoc||''),doc=th_tail(th_blank(raw)?th_docInit(c):th_docFix(raw,c));
+  const raw=th_ovGet('d:'+c.id,c.themeDoc||''),doc=(can?th_eTail:th_tail)(th_blank(raw)?th_docInit(c):th_docFix(raw,c));
   const paper=`<div class="th-paper">${th_inject(rte('th_doc',doc,{ro:!can,ph:'내용을 적어 주세요',min:can?220:0}),th_props(c,can))}</div>`;
   const side=`<aside class="th-side"><div class="pn">${sh('일정 · 기한','',1)}${calHTML('theme')}</div><div class="pn">${th_steps(c)}</div></aside>`;
   return head('테마 기본 정보',can?'<button type="button" class="pill" data-a="th_fill" data-k="doc" title="취합한 혜택 · 이벤트로 문서의 혜택 · 이벤트 행을 채워요">혜택 · 이벤트 불러오기</button>':'')+`<div class="th-grid" data-thtb>${paper}${side}</div>`};
@@ -252,7 +386,7 @@ function th_put(cid,fn){return new Promise(res=>{th_chain=th_chain.then(async()=
     pr=W.upd('camps/'+cid,up);pr.then(res,()=>res(false))}catch(err){console.error(err);res(false);return}
   await Promise.all([Promise.race([pr,sleep(300)]),sleep(40)])}).catch(()=>{})})}
 const th_key=(cid,id)=>'th_n_'+cid+'_'+id;
-function th_saveHtml(cid,id,html){th_ovSet('h:'+cid+':'+id,html);return th_put(cid,l=>{const x=l.find(n=>n.id===id);if(!x)return null;if(x.html===html)return true;x.html=html;x.upd=Date.now();return l})}
+function th_saveHtml(cid,id,html){html=th_eStrip(html);th_ovSet('h:'+cid+':'+id,html);return th_put(cid,l=>{const x=l.find(n=>n.id===id);if(!x)return null;if(x.html===html)return true;x.html=html;x.upd=Date.now();return l})}
 function th_saveTitle(cid,id,v){th_ovSet('t:'+cid+':'+id,v);return th_put(cid,l=>{const x=l.find(n=>n.id===id);if(!x)return null;if((x.t||'')===v)return true;x.t=v;x.upd=Date.now();return l})}
 function th_liveTitle(id,v){const b=document.querySelector('#app .th-ni[data-id="'+th_cq(id)+'"] b');if(b){b.textContent=v||'새 메모';b.classList.toggle('e',!v)}}
 function th_when(t,long){if(!t)return '';const d=new Date(t),n=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');

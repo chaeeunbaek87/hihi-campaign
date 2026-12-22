@@ -23,9 +23,10 @@ a{color:inherit}
 @media (min-width:900px){
  :root{--pcbg:light-dark(#F4F5F7,#0E0E10);--pn:light-dark(#fff,#1C1C1E);--ln:light-dark(#E3E5E9,#2C2C2E);--tint2:light-dark(#0B4C4F,#7FD3D6)}
  body{font-size:14px;letter-spacing:-.1px;background:var(--pcbg)}
- .app{max-width:none!important;margin:0!important;padding:0 32px 60px!important;background:var(--pcbg);min-height:100vh}
+ /* 본문 폭 · 화면 비율대로 채우고, 아주 넓으면 가운데 (좌우 여백 같게) */
+ .app{--maxw:clamp(1600px,80vw,2000px);--gut:max(clamp(32px,2.4vw,56px),calc((100vw - 244px - var(--maxw)) / 2));max-width:none!important;margin:0!important;padding:0 var(--gut) 60px!important;background:var(--pcbg);min-height:100vh}
  /* 페이지 머리 */
- .lt{position:sticky;top:0;z-index:20;margin:0 -32px 20px;padding:14px 32px 12px!important;background:var(--pn);border-bottom:1px solid var(--ln)}
+ .lt{position:sticky;top:0;z-index:20;margin:0 calc(var(--gut,32px) * -1) 20px;padding:14px var(--gut,32px) 12px!important;background:var(--pn);border-bottom:1px solid var(--ln)}
  .lt .ey{font-size:12px;line-height:16px}
  .lt h1{font-size:20px!important;line-height:28px!important;font-weight:700}
  .t1{font-size:20px!important;line-height:28px!important}
@@ -123,7 +124,7 @@ a{color:inherit}
  /* 시트 */
  .sh-c{border-radius:10px!important}
  .toast{left:calc(50% + 122px)}
- .mdbar{margin:0 -32px!important;padding:8px 32px!important}
+ .mdbar{margin:0 calc(var(--gut,32px) * -1)!important;padding:8px var(--gut,32px)!important}
 }
 @media (min-width:1500px){.dash2{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}}
 /* 첫 실행 안내 */
@@ -147,8 +148,8 @@ a{color:inherit}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=20261221a"></script>
-<script src="platform.js?v=20261221a"></script>
+<script src="config.js?v=20261221b"></script>
+<script src="platform.js?v=20261221b"></script>
 </head>
 <body>
 <style>
@@ -418,7 +419,6 @@ a{color:inherit}
  .sd-foot b{color:var(--ink);font-weight:600}
  .sd-av{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--icon);color:#fff;font-size:11px;font-weight:600}
  .tb,.seg,.csw{display:none}
- .app{max-width:1240px;margin:0;padding:30px 44px 80px}
  .lt{padding:0 0 6px}
  .lt h1{font-size:30px;line-height:36px}
  .ey{font-size:12.5px}
@@ -466,7 +466,7 @@ a{color:inherit}
  .er .t{font-size:15px}
  .msg p{font-size:14px}
  .toast{left:calc(50% + 122px);bottom:28px}
- .mdbar{position:relative;top:auto;margin:0 -32px;padding:8px 32px}
+ .mdbar{position:relative;top:auto}
  .sh-c{top:56px;bottom:auto;left:50%;right:auto;width:min(620px,calc(100% - 48px));height:auto;max-height:calc(100% - 112px);transform:translateX(-50%);border-radius:12px;box-shadow:0 24px 70px rgba(0,0,0,.32),0 0 0 .5px rgba(0,0,0,.22);animation:pop .18s ease-out}
  .sh-c.w{width:min(520px,calc(100% - 48px))}
  .sh-c.x{width:min(860px,calc(100% - 48px))}
@@ -613,12 +613,8 @@ a{color:inherit}
 .ce i{flex:none;font-style:normal}
 .ce-x{display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--late);color:#fff;font-size:10px;font-weight:800;line-height:1}
 .ce-ok svg{width:11px;height:11px}
-/* 유형별 색 */
+/* 일정 기본 색 (유형 구분 없음) */
 .ce.k-step{background:light-dark(#EEF0F3,#2C2C2E);color:light-dark(#3A3A3C,#E5E5EA)}
-.ce.k-meet{background:light-dark(#ECE8FF,#2B2546);color:light-dark(#5B3FD6,#B7A8FF)}
-.ce.k-due{background:light-dark(#FFEEDD,#3A2A16);color:light-dark(#B45309,#FFC37A)}
-.ce.k-event{background:light-dark(#DDF1F2,#16302F);color:light-dark(#0B4C4F,#8ED9DB)}
-.ce.k-etc{background:light-dark(#EFEFF4,#2C2C2E);color:light-dark(#555,#CCC)}
 /* 상태 · 진행 중은 진하게, 기한 지난 미완료는 빨갛게, 완료는 흐리게 */
 .ce.st-now{background:var(--now);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 :root[data-theme=dark] .ce.st-now{background:#fff;color:#000}
@@ -656,14 +652,14 @@ a{color:inherit}
 <div class="sheet" id="sheet" hidden><div class="sh-bg" data-a="shClose"></div><div class="sh-c" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh-g"></div><div class="sh-h"><button type="button" class="sh-x" id="shX" data-a="shClose" aria-label="닫기" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button type="button" data-a="shClose">취소</button><b id="shT"></b><button type="button" class="ok" id="shOk">저장</button><button type="button" class="sh-v" id="shV" aria-label="저장" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="sh-b" id="shB"></div><div class="sh-f"><span class="sp"></span><button type="button" class="mb" data-a="shClose">취소</button><button type="button" class="mb p" id="shOk2">저장</button></div></div></div>
 <div class="alert" id="alert" hidden><div role="alertdialog" aria-modal="true"><b id="alT"></b><p id="alM"></p><nav><button type="button" id="alN">취소</button><button type="button" id="alY">확인</button></nav></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="page.js?v=20261221a"></script>
-<script src="core.js?v=20261221a"></script>
-<script src="cal.js?v=20261221a"></script>
-<script src="v-today.js?v=20261221a"></script>
-<script src="v-plan.js?v=20261221a"></script>
-<script src="v-theme.js?v=20261221a"></script>
-<script src="v-ref.js?v=20261221a"></script>
-<script src="v-collect.js?v=20261221a"></script>
-<script src="v-slots.js?v=20261221a"></script>
+<script src="page.js?v=20261221b"></script>
+<script src="core.js?v=20261221b"></script>
+<script src="cal.js?v=20261221b"></script>
+<script src="v-today.js?v=20261221b"></script>
+<script src="v-plan.js?v=20261221b"></script>
+<script src="v-theme.js?v=20261221b"></script>
+<script src="v-ref.js?v=20261221b"></script>
+<script src="v-collect.js?v=20261221b"></script>
+<script src="v-slots.js?v=20261221b"></script>
 </body>
 </html>

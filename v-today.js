@@ -36,8 +36,7 @@ button.lrw:hover{background:var(--hover)}
 .nw-i small{display:block;margin-top:2px;font-size:12px;color:var(--ink2)}
 `);
 
-function todaySummary(c,mdOnly){const ev=planSorted(c,mdOnly),now=ev.filter(e=>evSt(e)==='now'),next=ev.find(e=>evSt(e)==='soon'),dO=dd(c.open),dC=dd(c.close);
-  const steps=now.filter(e=>e.kind==='step'),cur=steps.length?steps:now;
+function todaySummary(c,mdOnly){const ev=planSorted(c,mdOnly),cur=ev.filter(e=>evSt(e)==='now'),next=ev.find(e=>evSt(e)==='soon'),dO=dd(c.open),dC=dd(c.close);
   const big=dO>0?['오픈까지','D-'+dO]:dC!=null&&dC>=0?['운영',(1-dO)+'일차']:['','종료'];
   const range=cur.length?mdS(cur.reduce((a,e)=>e.s<a?e.s:a,cur[0].s))+' – '+mdS(cur.reduce((a,e)=>evEnd(e)>a?evEnd(e):a,evEnd(cur[0]))):'';
   return `<div class="tsum"><div class="now"><p class="ey2">${cur.length?'진행 중':next?'다음 일정':'일정'}</p><b>${esc(cur.length?cur.map(e=>e.n).join(' · '):next?next.n:'등록된 일정이 없어요')}</b><small>${esc(cur.length?range:next?evWhen(next):'')}</small></div><div class="meta"><b>${esc(c.name)}</b><br>${esc(md(c.open)+' – '+md(c.close))}</div><div class="dday"><small>${big[0]}</small><b>${big[1]}</b></div></div>`}
@@ -56,12 +55,11 @@ function lateHTML(c){const L0=lateList(c);let h=sh('밀린 일',`<span class="cn
   const md1=(dueFrom(planOf(c),c.open).md1||(c.due||{}).md1),SH0=S.ui.td_all?L0.short:L0.short.slice(0,4);
   if(L0.short.length)h+=`<p class="lt-g">목표에 못 미친 탭 · 1차 마감 ${md1===tdy()?'오늘':esc(mdS(md1))}</p>`+SH0.map(x=>`<button type="button" class="lrw" data-a="openMod" data-id="${esc(x.m.id)}" data-i="${(x.m.tabs||[]).findIndex(t=>t.n===x.tabs[0].n)}"><span class="ico">${esc(x.tm||'·')}</span><span><b>${esc(x.m.name)}</b><span class="tcs">${x.tabs.map(t=>`<span>${esc(t.n)} <b>${t.k}</b>/${x.m.min}</span>`).join('')}</span></span>${IC.chev}</button>`).join('')+(L0.short.length>4?`<button type="button" class="lk" style="margin-top:4px" data-a="tdAll">${S.ui.td_all?'접기':'모듈 '+L0.short.length+'개 모두 보기'}</button>`:'');
   if(L0.slots.length)h+=`<p class="lt-g">편성 신청</p>`+L0.slots.map(s=>`<button type="button" class="lrw" data-a="go" data-t="slots"><span class="ico">${esc(String(s.ch||'구좌').slice(0,2))}</span><span><b>${esc(s.place||s.ch||'구좌')}</b><small>신청 기한 ${esc(md(s.due))}</small></span><span class="dn">${dlabel(dd(s.due))}</span></button>`).join('');
-  if(L0.today.length)h+=`<p class="lt-g">오늘 마감</p>`+L0.today.map(e=>`<div class="lrw"><button type="button" class="ck" data-a="calDone" data-id="${esc(e.id)}" aria-label="${esc(e.n)} 완료">${IC.check}</button><button type="button" style="border:0;background:none;padding:0;text-align:left" data-a="calEv" data-id="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc(evWho(e)||EV_KN[e.kind]||'')}</small></button><span class="dn" style="color:var(--ink)">오늘</span></div>`).join('');
+  if(L0.today.length)h+=`<p class="lt-g">오늘 마감</p>`+L0.today.map(e=>`<div class="lrw"><button type="button" class="ck" data-a="calDone" data-id="${esc(e.id)}" aria-label="${esc(e.n)} 완료">${IC.check}</button><button type="button" style="border:0;background:none;padding:0;text-align:left" data-a="calEv" data-id="${esc(e.id)}"><b>${esc(e.n)}</b>${evWho(e)?`<small>${esc(evWho(e))}</small>`:''}</button><span class="dn" style="color:var(--ink)">오늘</span></div>`).join('');
   return h}
-function newsHTML(){const tk=S.talk.filter(x=>x.topic!=='_fb').sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,6),ak=S.asks.filter(a=>a.st==='검토');
+function newsHTML(){const tk=S.talk.filter(x=>x.topic!=='_fb').sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,6);
   let h=sh('새 소식','<button type="button" class="lk" data-a="talkNew" data-k="_notice">공지 남기기</button>',1);
-  if(!tk.length&&!ak.length)return h+'<p class="note">아직 새 소식이 없어요</p>';
-  if(ak.length)h+=`<button type="button" class="nw-i" data-a="tdAsks"><span class="ic a" style="width:28px;height:28px;border-radius:8px">${IC.plus}</span><span><p>모듈 추가 제안 ${ak.length}건</p><small>${esc(ak.map(a=>a.title).join(', '))}</small></span></button>`;
+  if(!tk.length)return h+'<p class="note">아직 새 소식이 없어요</p>';
   return h+tk.map(x=>`<button type="button" class="nw-i" data-a="openTopic" data-k="${esc(x.topic)}"><span class="ic l" style="width:28px;height:28px;border-radius:8px;font-size:10px">${esc(String(x.team||'').slice(0,2))}</span><span><p>${esc(x.text)}</p><small>${esc(x.team)} ${esc(x.name)} · ${esc(topicName(x.topic))} · ${tAgo(x.at)}</small></span></button>`).join('')}
 function noticeHTML(){const nt=S.talk.filter(x=>x.topic==='_notice').sort((a,b)=>b.at-a.at).slice(0,3);if(!nt.length)return '';
   return `<div class="pn">${sh('공지','',1)}${nt.map(x=>`<div class="nw-i" style="grid-template-columns:1fr"><span><p style="-webkit-line-clamp:4">${esc(x.text)}</p><small>${esc(x.team)} ${esc(x.name)} · ${tAgo(x.at)}</small></span></div>`).join('')}</div>`}
@@ -77,6 +75,4 @@ VIEWS.today=()=>{const c=C();let h=head('투데이','',dateEy());
   return h+`<div class="tgrid"><div class="pn">${calHTML('today')}</div><div class="tcol">${side}</div></div>`};
 Object.assign(ACT,{
   tdAll:()=>{S.ui.td_all=!S.ui.td_all;sched()},
-  /* 모듈 추가 제안은 캠페인 기획 › 모듈 구성에서 바로 검토 */
-  tdAsks:()=>{S.ui.pc_mode='mods';go('plan-camp')},
   openTopic:el=>{const k=el.dataset.k;if(k==='_notice'||k==='_benefit'||k==='_event'){go(k==='_benefit'?'collect-benefit':k==='_event'?'collect-event':'collect-products');return}if(k==='_fb'){go('plan-camp');return}if(typeof openMod==='function')openMod(k)}});

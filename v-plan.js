@@ -6,7 +6,7 @@
             team, name, uid, adm, st:'open'|'done', re:[{text, team, name, adm, uid, at}], at} */
 css(`
 .pc-wrap{--pc-top:84px}
-.pc-grid{display:grid;grid-template-columns:420px minmax(0,860px);gap:24px;align-items:start}
+.pc-grid{display:grid;grid-template-columns:420px minmax(0,1fr);gap:24px;align-items:start}
 .pc-left{position:sticky;top:var(--pc-top);display:flex;flex-direction:column;align-items:center;min-width:0}
 .pc-cap{display:flex;align-items:center;justify-content:space-between;gap:10px;width:410px;max-width:100%;height:24px;margin:0 0 8px;padding:0 12px;font-size:12px;color:var(--ink2);white-space:nowrap}
 .pc-cap>span{display:flex;align-items:center;gap:6px;min-width:0}
@@ -67,10 +67,6 @@ css(`
 .pc-tg.on{color:var(--ink)}
 .pc-tg.on i{background:var(--tint)}
 .pc-tg.on i::after{transform:translateX(10px);background:var(--on)}
-.pc-askbn{flex:none;display:flex;align-items:center;gap:10px;margin:12px 12px 0;padding:10px 12px;border:0;border-radius:12px;background:light-dark(#EEF8F8,#10292A);color:light-dark(#0B4C4F,#8ED9DB);font-size:13px;font-weight:600;text-align:left}
-.pc-askbn>svg:first-child{flex:none;width:17px;height:17px}
-.pc-askbn span{flex:1}
-.pc-askbn .chev{color:currentColor;opacity:.6}
 .pc-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;background:light-dark(#F6F6F8,#141416)}
 .pc-empty{display:grid;place-items:center;gap:8px;padding:56px 0;color:var(--ink3);text-align:center}
 .pc-empty svg{width:30px;height:30px}
@@ -321,7 +317,6 @@ function pc_card(t,nos,src){const u=pc_ui(),k=pc_prk(t),c=PC_C[k],id=esc(t.id),s
     if(acts)h+=`<div class="pc-acts">${acts}</div>`}
   return h+'</article>'}
 function pc_panelHTML(){const u=pc_ui(),all=pc_all();let h=pc_phHTML(all);
-  if(A()){const ak=S.asks.filter(a=>a.st==='검토').length;if(ak)h+=`<button type="button" class="pc-askbn" data-a="pcMode" data-m="mods">${IC.plus}<span>모듈 추가 제안 ${ak}건</span>${IC.chev}</button>`}
   if(u.pc_new&&!S.ro)h+=pc_cmpHTML();
   h+='<div class="pc-list" data-sk="fb">';
   if(!S.got.talk)h+='<p class="empty sm">불러오는 중이에요</p>';
@@ -513,14 +508,13 @@ function pc_pvStop(){if(pc_PVstop){try{pc_PVstop()}catch(e){}pc_PVstop=null}pc_P
 function pc_pvTo(id){if(!pc_PV||!pc_PV.isConnected)return;const hs=pc_PV.firstChild,sr=hs&&hs.shadowRoot,mk=sr&&sr.querySelector('[data-m="'+CSS.escape(id)+'"]');if(mk)pc_PV.scrollTo({top:mk.getBoundingClientRect().top-pc_PV.getBoundingClientRect().top+pc_PV.scrollTop-56,behavior:'smooth'})}
 function pc_propsGrp(kind,p){const ps=PROPS[kind]||[];return ps.length?ps.map(([k,l,t])=>t==='ta'||t==='lines'?fta('p_'+k,l,Array.isArray(p[k])?p[k].join('\n'):p[k]||'',t==='lines'?'tall':''):fi('p_'+k,l,p[k]||'')).join(''):'<div class="row2"><span style="color:var(--ink2);font-size:13px">이 유형은 세부 문구가 없어요</span></div>'}
 /* 모듈 추가 · 편집 (기존 모듈 문서 형식 그대로) */
-function pc_modSheet(m){if(!A())return;const isN=!m;m=m||{kind:'tabs',head:{type:'sub'},tabs:[],min:20,max:40,brandMax:3,props:{}};const h=m.head||{},p=m.props||{},ms=sortedMods(),rf=m.ref||{};
+function pc_modSheet(m){if(!A())return;const isN=!m;m=m||{kind:'tabs',head:{type:'sub'},tabs:[],min:20,max:40,brandMax:3,props:{}};const h=m.head||{},p=m.props||{},ms=sortedMods();
   const tabsTxt=(m.tabs||[]).map(t=>[t.n,t.hint||'',t.note||''].join(' | ').replace(/( \| )+$/,'')).join('\n'),where=x=>[(x.head||{}).time,x.name].filter(Boolean).join(' ');
   let html=grp(fi('name','이름',m.name)+fse('kind','모듈 유형',m.kind,Object.entries(KINDS).map(([k,v])=>[k,v.n]))+fi('code','모듈 코드',m.code)+(isN?fse('after','넣을 위치 (이 모듈 뒤)',(ms[ms.length-2]||{}).id||'',ms.map(x=>[x.id,where(x)])):''));
   html+=grp(fse('htype','제목 유형',h.type||'none',HEADS)+fi('htime','시간',h.time)+fi('hlabel','영문 라벨',h.label)+fi('hem','오른쪽 배지',h.em)+fsw('hhot','빨간 띠',h.hot)+fta('htitle','제목',h.title)+fta('hdesc','설명 · *강조*는 빨간 글씨',h.desc)+fi('hwk','주말 문구',h.wk),'제목 영역');
   html+=grp(fta('tabs','탭 · 한 줄에 하나 (탭명 | 작성 가이드 | 보조 문구)',tabsTxt,'tall'),'탭','런치 딜은 작성 가이드 자리에 배정 팀, LOOK은 보조 문구 자리에 화보 문구');
   html+=grp(fta('guide','MD 취합 안내',m.guide)+fi('min','탭별 최소',m.min||'','number')+fi('max','탭별 최대',m.max||'','number')+fi('brandMax','브랜드당 최대',m.brandMax||'','number')+fi('folder','이미지 폴더',m.folder)+fi('xl','엑셀 구역 이름 (가져오기용)',m.xl),'MD 취합');
   html+=`<p class="gt">세부 문구</p><div class="grp" id="pcPgrp">${pc_propsGrp(m.kind,p)}</div>`;
-  html+=grp(fi('ref','실사용 레퍼런스',rf.t)+fi('refurl','레퍼런스 링크',rf.url)+fta('refimgs','레퍼런스 이미지 URL · 한 줄에 하나',L(rf.imgs).join('\n')),'레퍼런스');
   if(!isN)html+=`<button type="button" class="sbtn" data-a="pcModMove" data-id="${esc(m.id)}" data-d="-1">위로 옮기기</button><button type="button" class="sbtn" data-a="pcModMove" data-id="${esc(m.id)}" data-d="1">아래로 옮기기</button><button type="button" class="dang" data-a="pcModDel" data-id="${esc(m.id)}">모듈 삭제</button>`;
   sheet({t:isN?'모듈 추가':'모듈 편집',ok:'저장',ios:true,html,
     onOpen:b=>{const s=b.querySelector('[name=kind]');if(s)s.addEventListener('change',()=>{const g=b.querySelector('#pcPgrp');if(g)g.innerHTML=pc_propsGrp(s.value,p);const cd=b.querySelector('[name=code]');if(cd&&!cd.value)cd.value=(KINDS[s.value]||{}).code||''})},
@@ -528,7 +522,7 @@ function pc_modSheet(m){if(!A())return;const isN=!m;m=m||{kind:'tabs',head:{type
       if(!isN){const gone=(m.tabs||[]).filter(t=>!tabs.find(x=>x.n===t.n)).map(t=>t.n),cnt=S.rows.filter(r=>r.mod===m.id&&gone.includes(r.tab)).length;if(cnt&&!(await ask('탭 이름이 바뀌어요',`작성된 ${cnt}건은 예전 탭 이름 그대로 따로 모여요.`,'계속')))return false}
       const props={...p};(PROPS[v.kind]||[]).forEach(([k,,t])=>{props[k]=t==='lines'?L(v['p_'+k]):v['p_'+k]});
       let ord=m.ord;if(isN){const i=ms.findIndex(x=>x.id===v.after),a=ms[i],b=ms[i+1];ord=a?(b?((a.ord||0)+(b.ord||0))/2:(a.ord||0)+1):(ms.length?(ms[ms.length-1].ord||0)+1:1)}
-      const d={...strip(m),camp:S.cid,ord,name:v.name||(KINDS[v.kind]||{}).n,kind:v.kind,code:v.code,head:{...h,type:v.htype,time:v.htime,label:v.hlabel,em:v.hem,hot:!!v.hhot,title:v.htitle,desc:v.hdesc,wk:v.hwk},tabs,guide:v.guide,min:+v.min||0,max:+v.max||0,brandMax:+v.brandMax||0,folder:v.folder,xl:v.xl,props,ref:{...rf,t:v.ref,url:v.refurl,imgs:L(v.refimgs)},upd:Date.now()};
+      const d={...strip(m),camp:S.cid,ord,name:v.name||(KINDS[v.kind]||{}).n,kind:v.kind,code:v.code,head:{...h,type:v.htype,time:v.htime,label:v.hlabel,em:v.hem,hot:!!v.hhot,title:v.htitle,desc:v.hdesc,wk:v.hwk},tabs,guide:v.guide,min:+v.min||0,max:+v.max||0,brandMax:+v.brandMax||0,folder:v.folder,xl:v.xl,props,upd:Date.now()};
       delete d.after;return W.set('mods/'+(isN?nid('m'):m.id),d)}})}
 /* MD 모듈 추가 제안 */
 function pc_askSheet(){if(!WHO())return meSheet(pc_askSheet);const ms=sortedMods();

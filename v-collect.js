@@ -154,9 +154,21 @@ button.co-v:hover span{text-decoration:underline}
 .co-ghb .chev{width:7px;height:12px}
 .co-gh span{color:var(--ink2);font-size:12px}
 .box.co-bn{margin-top:0}
-.co-bns{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px 24px}
-.co-bi b{font-size:14px}
-.box .co-bi p{margin:2px 0 0}
+/* 전관 혜택: 한 줄에 하나 (혜택 | 조건) · 유의사항 */
+.co-bnl{display:grid;grid-template-columns:fit-content(38%) minmax(0,1fr)}
+.co-bnl>*{padding:11px 0;border-top:1px solid var(--ln);overflow-wrap:anywhere}
+.co-bnl>:nth-child(-n+2){padding-top:0;border-top:0}
+.co-bnl>:nth-last-child(-n+2){padding-bottom:0}
+.co-bnl>b{padding-right:28px;font-size:14px;line-height:20px;font-weight:600}
+.box .co-bnl>span{font-size:13.5px;line-height:20px;color:var(--ink2)}
+.co-bnt{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}
+.co-bnt b{display:block;font-size:13px;font-weight:600}
+.co-bnt ul{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:13px;line-height:19px}
+.co-bnt li{overflow-wrap:anywhere}
+.co-bnt li+li{margin-top:2px}
+.co-shr{display:flex;align-items:center;gap:14px}
+.co-evt{color:var(--ink2);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.co-evt b{margin-left:6px;color:var(--ink);font-weight:700}
 .co-xr{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}
 .co-xr summary{cursor:pointer;font-size:13px;font-weight:600}
 .co-lst{color:var(--ink2);font-size:12px}
@@ -168,7 +180,11 @@ mark.co-mk{padding:0 1px;border-radius:3px;background:light-dark(#FFF3A3,#5C4B00
  .co-st{flex-wrap:wrap}
  .co-st>*{flex:1 1 30%}
  .co-gw{max-height:none}
- .co-bns{grid-template-columns:1fr}
+ .co-bnl{grid-template-columns:minmax(0,1fr)}
+ .co-bnl>b{padding-right:0;padding-bottom:0}
+ .box .co-bnl>span{padding-top:2px;border-top:0}
+ .co-bnl>span:empty{display:none}
+ .co-bnl>b:has(+span:empty):not(:nth-last-child(2)){padding-bottom:11px}
  .co-tip{display:none}
 }
 `);
@@ -437,25 +453,41 @@ function co_detail(m){const tm=modTime(m),list=co_mods(),i=list.findIndex(x=>x.i
   return h+co_body(m)}
 
 /* ───────── 혜택 · 이벤트: 바로 고치는 줄 표 (관리자 · 담당자) ───────── */
-const co_LN={benefits:['혜택','조건'],events:['이름','참여 조건','경품','발표 · 지급','상태']};
-const co_lnRows=k=>(S.ui.co_ln||{})[k];
-function co_lnGrid(k){const cols=co_LN[k],rows=co_lnRows(k)||[],ws=k==='benefits'?[260,440]:[180,260,200,170,110];
+/* camps.benefits · camps.events: "a | b | c" 줄 (새 칸은 항상 끝에 붙임) · camps.benefitNotes: 유의사항 한 줄에 하나 */
+const co_LN={benefits:['혜택','조건'],benefitNotes:['유의사항'],events:['이름','참여 조건','경품','발표 · 지급','상태','예상 비용','유의사항']};
+/* 편집 · 완료를 한 번에 여닫는 표 묶음 */
+const co_LNG={benefits:['benefits','benefitNotes'],events:['events']};
+/* 편집 중인 줄은 그 기획전에만 (다른 기획전으로 바꾸면 편집이 닫힘) */
+const co_lnRows=k=>{const s=S.ui.co_ln;return s&&s._c===S.cid?s[k]:undefined};
+/* 예상 비용 합계: 300만원 · 1,200,000원 · 1억 2천만 처럼 숫자로 읽히는 것만 · 하나라도 못 읽으면 합계 안 보임 */
+/* 금액 글자 → 원 · 억/만 묶음 안의 천·백·십을 먼저 더한 뒤 묶음 단위를 곱함 (2천5백만 = 2,500만) · 읽을 수 없으면 null */
+function co_amt(s){s=String(s||'').replace(/[\s,]/g,'').replace(/원$/,'');if(!/^\d/.test(s))return null;
+  const re=/((?:\d+(?:\.\d+)?[천백십]?)+)(억|만)?/y,su={천:1e3,백:100,십:10};let t=0;
+  while(re.lastIndex<s.length){const at=re.lastIndex,m=re.exec(s);if(!m||re.lastIndex===at)return null;let g=0;
+    for(const x of m[1].matchAll(/(\d+(?:\.\d+)?)([천백십]?)/g))g+=parseFloat(x[1])*(su[x[2]]||1);
+    t+=g*({억:1e8,만:1e4}[m[2]]||1);if(!m[2]&&re.lastIndex<s.length)return null}
+  return Math.round(t)}
+function co_amtTxt(n){if(n>=1e4&&n%1e4===0){const e=Math.floor(n/1e8),r=(n%1e8)/1e4;return [e?e.toLocaleString('ko-KR')+'억':'',r?r.toLocaleString('ko-KR')+'만':''].filter(Boolean).join(' ')+'원'}return n.toLocaleString('ko-KR')+'원'}
+function co_evTot(ev){const cs=ev.map(r=>String(r[5]||'').trim()).filter(Boolean);if(cs.length<2)return '';const v=cs.map(co_amt);return v.some(x=>x==null)?'':co_amtTxt(v.reduce((a,b)=>a+b,0))}
+function co_lnGrid(k){const cols=co_LN[k],rows=co_lnRows(k)||[],ws=({benefits:[260,520],benefitNotes:[480],events:[140,200,150,130,84,110,250]})[k];
   return `<div class="co-gs"><div class="co-gw gx co-lg"><table class="co-grid" style="width:${ws.reduce((a,b)=>a+b,44)}px"><colgroup>${cols.map((c,j)=>`<col style="width:${ws[j]}px">`).join('')}<col style="width:44px"></colgroup><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th class="ac"></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${cols.map((c,j)=>`<td><input data-coln="${k}" data-i="${i}" data-j="${j}" value="${esc(r[j]||'')}" aria-label="${esc(c)}" autocomplete="off" spellcheck="false"></td>`).join('')}<td class="ac"><button type="button" class="co-x" data-a="coLnDel" data-k="${k}" data-i="${i}" title="행 삭제" aria-label="행 삭제">${IC.x}</button></td></tr>`).join('')}</tbody></table></div><div class="co-bar"><button type="button" class="lk co-add" data-a="coLnAdd" data-k="${k}">${IC.plus}행 추가</button><span class="co-sp"></span><span class="co-lst" data-colnst="${k}"></span></div></div>`}
 function co_lnInput(el){const rows=co_lnRows(el.dataset.coln),i=+el.dataset.i,j=+el.dataset.j;if(!rows||!rows[i])return;rows[i][j]=el.value;const st=document.querySelector(`[data-colnst="${el.dataset.coln}"]`);if(st)st.textContent='수정 중'}
-async function co_lnSave(k){const rows=co_lnRows(k),c=C();if(!rows||!c||!A()||S.ro)return true;
-  const lines=rows.map(r=>co_LN[k].map((x,j)=>String(r[j]||'').replace(/\|/g,'/').trim())).filter(r=>r.some(Boolean)).map(r=>r.join(' | ').replace(/( \| )+$/,''));
+async function co_lnSave(k){const rows=co_lnRows(k),c=C();if(!rows||!c||!A()||S.ro)return true;const n=co_LN[k].length,cl=x=>String(x||'').replace(/\|/g,'/').trim();
+  /* 표에 없는 뒤쪽 칸(나중에 생길 칸)은 그대로 붙여 저장 */
+  const lines=rows.filter(r=>r.slice(0,n).some(cl)).map(r=>r.map(cl).join(' | ').replace(/( \| )+$/,''));
   const st=()=>document.querySelector(`[data-colnst="${k}"]`);if(JSON.stringify(lines)===JSON.stringify(L(c[k]))){if(st())st().textContent='';return true}
   if(st())st().textContent='저장 중';const ok=await W.upd('camps/'+c.id,{[k]:lines});if(st())st().textContent=ok?'저장됨':'저장하지 못했어요';return ok}
 function co_lnNext(el){const k=el.dataset.coln,i=+el.dataset.i,j=+el.dataset.j,nx=document.querySelector(`[data-coln="${k}"][data-i="${i+1}"][data-j="${j}"]`);if(nx){nx.focus();nx.select();return}
   const rows=co_lnRows(k);if(!rows)return;rows.push(co_LN[k].map(()=>''));S.ui.co_lnF={k,i:rows.length-1,j};el.blur();sched()}
-const co_evCards=ev=>ev.length?`<div class="${DESK.matches?'evgrid':''}">${ev.map(([n,cd,pz,dt,st])=>`<div class="box"><h3>${esc(n)} ${st?`<span class="bd${/미정|확인|전$/.test(st)?' r':' k'}">${esc(st)}</span>`:''}</h3><dl class="kv2"><dt>참여 조건</dt><dd>${esc(cd||'-')}</dd><dt>경품</dt><dd>${esc(pz||'-')}</dd><dt>발표 · 지급</dt><dd>${esc(dt||'-')}</dd></dl></div>`).join('')}</div>`:'<p class="note">등록된 이벤트가 없어요</p>';
+/* 예상 비용은 관리자 · 담당자에게만 · 예상 비용 · 유의사항은 적었을 때만 */
+const co_evCards=ev=>ev.length?`<div class="${DESK.matches?'evgrid':''}">${ev.map(([n,cd,pz,dt,st,cs,nt])=>`<div class="box"><h3>${esc(n)} ${st?`<span class="bd${/미정|확인|전$/.test(st)?' r':' k'}">${esc(st)}</span>`:''}</h3><dl class="kv2"><dt>참여 조건</dt><dd>${esc(cd||'-')}</dd><dt>경품</dt><dd>${esc(pz||'-')}</dd><dt>발표 · 지급</dt><dd>${esc(dt||'-')}</dd>${cs&&A()?`<dt>예상 비용</dt><dd>${esc(cs)}</dd>`:''}${nt?`<dt>유의사항</dt><dd>${esc(nt)}</dd>`:''}</dl></div>`).join('')}</div>`:'<p class="note">등록된 이벤트가 없어요</p>';
 
 /* ───────── 혜택 · 라이브 · 이벤트 · 내 항목 ───────── */
-function co_benefit(){const c=C(),staff=A()&&!S.ro,on=!!co_lnRows('benefits');let h=head('혜택','');
+function co_benefit(){const c=C(),staff=A()&&!S.ro,on=A()&&!!co_lnRows('benefits');let h=head('혜택','');
   h+=sh('전관 혜택',staff?`<button type="button" class="lk" data-a="coLnEd" data-k="benefits">${on?'완료':'편집'}</button>`:'',1);
-  if(on)h+=co_lnGrid('benefits');
-  else{const bn=L(c.benefits).map(SP),xr=L(c.exclRef);
-    h+=`<div class="box co-bn">${bn.length?`<div class="co-bns">${bn.map(([a,b])=>`<div class="co-bi"><b>${esc(a)}</b>${b?`<p>${esc(b)}</p>`:''}</div>`).join('')}</div>`:'<p style="margin:0">확정 전이에요</p>'}${xr.length?`<details class="co-xr"><summary>이미 적립에서 제외된 브랜드 ${xr.length}개</summary><p>${esc(xr.map(x=>SP(x).reverse().filter(Boolean).join(' ')).join(' · '))}</p></details>`:''}</div>`}
+  if(on)h+=co_lnGrid('benefits')+co_lnGrid('benefitNotes');
+  else{const bn=L(c.benefits).map(SP),nt=L(c.benefitNotes),xr=L(c.exclRef);
+    h+=`<div class="box co-bn">${bn.length?`<div class="co-bnl">${bn.map(([a,b])=>`<b>${esc(a)}</b><span>${esc(b||'')}</span>`).join('')}</div>`:'<p style="margin:0">확정 전이에요</p>'}${nt.length?`<div class="co-bnt"><b>유의사항</b><ul>${nt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}${xr.length?`<details class="co-xr"><summary>이미 적립에서 제외된 브랜드 ${xr.length}개</summary><p>${esc(xr.map(x=>SP(x).reverse().filter(Boolean).join(' ')).join(' · '))}</p></details>`:''}</div>`}
   if(!S.got.rows)return h+'<p class="empty">불러오는 중이에요</p>';
   if(!A()&&!canW())h+=`<p class="co-lock" style="margin-top:16px">${esc(dueInfo(c).t)}</p>`;
   return h+sh('혜택 취합')+co_body(PSEUDO._benefit)}
@@ -463,9 +495,10 @@ function co_live(){const lv=sortedMods().filter(m=>m.kind==='live'),list=lv.leng
   if(!S.got.mods||!S.got.rows)return h+'<p class="empty">불러오는 중이에요</p>';
   if(!A()&&!canW())h+=`<p class="co-lock">${esc(dueInfo(C()).t)}</p>`;
   return h+list.map((m,i)=>(lv.length?sh(esc(m.name),m.code?`<span class="co-code">${esc(m.code)}</span>`:'',i===0):'')+co_body(m)).join('')}
-function co_event(){const c=C(),staff=A()&&!S.ro,on=!!co_lnRows('events');let h=head('이벤트','');
-  h+=sh('기획전 이벤트',staff?`<button type="button" class="lk" data-a="coLnEd" data-k="events">${on?'완료':'편집'}</button>`:'',1);
-  h+=on?co_lnGrid('events'):co_evCards(L(c.events).map(SP));
+function co_event(){const c=C(),staff=A()&&!S.ro,on=A()&&!!co_lnRows('events'),ev=L(c.events).map(SP),tot=!on&&A()?co_evTot(ev):'';let h=head('이벤트','');
+  const ed=staff?`<button type="button" class="lk" data-a="coLnEd" data-k="events">${on?'완료':'편집'}</button>`:'';
+  h+=sh('기획전 이벤트',tot?`<span class="co-shr"><span class="co-evt">예상 비용 합계<b>${esc(tot)}</b></span>${ed}</span>`:ed,1);
+  h+=on?co_lnGrid('events'):co_evCards(ev);
   if(!S.got.rows)return h+'<p class="empty">불러오는 중이에요</p>';
   return h+sh('팀 이벤트 제안')+co_body(PSEUDO._event)}
 /* 내 항목 (MD) · 모듈별로 같은 입력 표 (탭도 고칠 수 있음) */
@@ -608,8 +641,9 @@ Object.assign(ACT,{
   coXlsx:()=>co_xlSheet(),
   coModSet:el=>{if(!A())return;co_blur();const m=S.mods.find(x=>x.id===el.dataset.id);if(m)W.upd('mods/'+m.id,{set:!m.set,setAt:Date.now()})},
   coCopy:el=>copy(el.dataset.v||'','주소를 복사했어요'),
-  coLnEd:async el=>{const k=el.dataset.k;if(!co_LN[k]||!A())return;co_blur();const st=S.ui.co_ln||(S.ui.co_ln={});
-    if(st[k]){if(!(await co_lnSave(k)))return;delete st[k]}else{const rows=L(C()[k]).map(l=>{const a=SP(l);return co_LN[k].map((x,j)=>a[j]||'')});rows.push(co_LN[k].map(()=>''));st[k]=rows;S.ui.co_lnF={k,i:0,j:0}}sched()},
+  coLnEd:async el=>{const k=el.dataset.k,ks=co_LNG[k];if(!ks||!A())return;co_blur();if(!S.ui.co_ln||S.ui.co_ln._c!==S.cid)S.ui.co_ln={_c:S.cid};const st=S.ui.co_ln;
+    if(st[k]){for(const x of ks)if(!(await co_lnSave(x)))return;ks.forEach(x=>{delete st[x]})}
+    else{ks.forEach(x=>{const n=co_LN[x].length,rows=L(C()[x]).map(l=>{const a=SP(l);return co_LN[x].map((y,j)=>a[j]||'').concat(a.slice(n))});rows.push(co_LN[x].map(()=>''));st[x]=rows});S.ui.co_lnF={k,i:0,j:0}}sched()},
   coLnAdd:el=>{const k=el.dataset.k,rows=co_lnRows(k);if(!rows)return;co_blur();rows.push(co_LN[k].map(()=>''));S.ui.co_lnF={k,i:rows.length-1,j:0};sched()},
   coLnDel:async el=>{const k=el.dataset.k,rows=co_lnRows(k),i=+el.dataset.i;if(!rows||!rows[i])return;co_blur();
     if(rows[i].some(x=>String(x||'').trim())&&!(await ask('이 줄을 삭제할까요?',String(rows[i][0]||''),'삭제',1)))return;rows.splice(i,1);if(!rows.length)rows.push(co_LN[k].map(()=>''));await co_lnSave(k);sched()}});
