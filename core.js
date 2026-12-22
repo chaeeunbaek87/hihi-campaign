@@ -130,7 +130,9 @@ const unseen=()=>A()?S.rows.filter(isNew).length:0;
 const fullFolder=m=>{const b=((C()||{}).folder||'').replace(/\\+$/,'');return m.folder?(b?b+'\\':'')+m.folder:b};
 const modTime=m=>{let t='';for(const x of sortedMods()){const h=x.head||{};if(h.time)t=h.time;if(x.id===m.id)break}return t};
 const KI={kv:'KV',benefit:'혜택',event:'이벤트',eventline:'이벤트',outro:'끝'};
-const modIco=(m,tm)=>KI[m.kind]?`<span class="ic l">${KI[m.kind]}</span>`:`<span class="ic${(m.head||{}).type==='chapter'?'':' l'}">${esc(tm||'추가')}</span>`;
+/* 아이콘 네모에는 시간(06:00)만 · 시간이 아니면 앞 세 글자만 (네모 밖으로 넘치지 않게) · 전체는 마우스를 올리면 보임 */
+const modIcoTx=tm=>{const t=String(tm||'').trim();return (t.match(/\d{1,2}:\d{2}/)||[])[0]||[...t].slice(0,3).join('')||'추가'};
+const modIco=(m,tm)=>KI[m.kind]?`<span class="ic l">${KI[m.kind]}</span>`:`<span class="ic${(m.head||{}).type==='chapter'?'':' l'}"${tm?` title="${esc(tm)}"`:''}>${esc(modIcoTx(tm))}</span>`;
 const topicName=k=>k==='_notice'?'공지':k==='_benefit'?'혜택':k==='_event'?'이벤트':k==='_fb'?'피드백':(modById(k)||{}).name||'모듈';
 /* 콘텐츠 ID → 더현대Hi 미리보기 주소 (오픈일 0시 기준) */
 const cidUrl=(cid,open)=>{const k=String(cid||'').trim();if(!/^\d+$/.test(k))return '';const d=String(open||'').replace(/-/g,'');return 'https://hi.thehyundai.com/contents/'+k+(d.length===8?'?preview=true&baseDate='+d+'000000':'')};

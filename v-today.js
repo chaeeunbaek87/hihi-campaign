@@ -6,11 +6,14 @@ css(`
 .tsum .ey2{margin:0;font-size:12px;font-weight:600;color:var(--ink2)}
 .tsum .now b{display:block;margin-top:2px;font-size:17px;font-weight:700;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tsum .now small{display:block;margin-top:2px;font-size:12.5px;color:var(--ink2)}
-.tsum .meta{flex:none;font-size:12.5px;line-height:18px;color:var(--ink2);text-align:right}
+.tsum .meta{flex:0 1 auto;min-width:0;max-width:42%;overflow-wrap:anywhere;font-size:12.5px;line-height:18px;color:var(--ink2);text-align:right}
 .tsum .meta b{color:var(--ink);font-weight:600}
 .tsum .dday{flex:none;display:flex;flex-direction:column;align-items:flex-end;padding-left:24px;border-left:1px solid var(--ln)}
 .tsum .dday small{font-size:12px;color:var(--ink2)}
-.tsum .dday b{font-size:26px;line-height:30px;font-weight:700;letter-spacing:-.5px}
+.tsum .dday b{font-size:26px;line-height:30px;font-weight:700;letter-spacing:-.5px;white-space:nowrap}
+.tsum .dday small{white-space:nowrap}
+/* 좁은 화면: 진행 중 한 줄 → 아래에 기획전 이름 · D-day */
+@media (max-width:600px){.tsum{flex-wrap:wrap;gap:12px 16px}.tsum .now{flex:1 0 100%}.tsum .meta{flex:1 1 0;max-width:none;text-align:left}.tsum .dday{padding-left:16px}}
 .tgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
 .tcol{display:grid;gap:16px}
 @media (min-width:1500px){.tgrid{grid-template-columns:minmax(0,1fr) 400px}}
@@ -23,16 +26,16 @@ css(`
 .lrw small{display:block;margin-top:1px;font-size:12px;color:var(--ink2)}
 .lrw .dn{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
 .lrw .ck{width:22px;height:22px}.lrw .ck svg{width:12px;height:12px}
-.lrw .ico{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--fill);font-size:11px;font-weight:700;color:var(--ink2)}
+.lrw .ico{display:grid;place-items:center;box-sizing:border-box;min-width:28px;width:max-content;max-width:64px;height:28px;padding:0 6px;border-radius:8px;background:var(--fill);font-size:11px;font-weight:700;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 button.lrw:hover{background:var(--hover)}
 .tcs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.tcs span{padding:1px 7px;border-radius:5px;background:color-mix(in srgb,var(--red) 9%,transparent);font-size:11.5px;color:var(--ink2)}
+.tcs span{max-width:100%;overflow-wrap:anywhere;padding:1px 7px;border-radius:5px;background:color-mix(in srgb,var(--red) 9%,transparent);font-size:11.5px;color:var(--ink2)}
 .tcs span b{display:inline;color:var(--red);font-weight:700}
 .cnt{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:700;line-height:22px;text-align:center}
 .cnt.z{background:var(--fill);color:var(--ink2)}
 .nw-i{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;width:100%;padding:8px 0;border:0;border-top:1px solid var(--ln);background:none;text-align:left}
 .nw-i:first-child{border-top:0}
-.nw-i p{margin:0;font-size:13.5px;line-height:19px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nw-i p{margin:0;overflow-wrap:anywhere;font-size:13.5px;line-height:19px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .nw-i small{display:block;margin-top:2px;font-size:12px;color:var(--ink2)}
 `);
 

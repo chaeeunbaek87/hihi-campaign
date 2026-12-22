@@ -11,7 +11,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo",Pretendard,system-ui,sans-serif;letter-spacing:-.2px;word-break:keep-all;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo",Pretendard,system-ui,sans-serif;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 a{color:inherit}
@@ -148,8 +148,8 @@ a{color:inherit}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=20261221b"></script>
-<script src="platform.js?v=20261221b"></script>
+<script src="config.js?v=20261222b"></script>
+<script src="platform.js?v=20261222b"></script>
 </head>
 <body>
 <style>
@@ -588,7 +588,7 @@ a{color:inherit}
 .cal-t b{min-width:7.5em;font-size:17px;font-weight:700;letter-spacing:-.3px;text-align:center}
 .cal-nv{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--ink)}
 .cal-nv:hover{background:var(--hover)}.cal-nv svg{width:16px;height:16px}
-.cal-td{margin-left:6px;height:28px;padding:0 10px;border:1px solid var(--ln);border-radius:14px;background:var(--pn);font-size:12.5px;font-weight:600}
+.cal-td{flex:none;white-space:nowrap;margin-left:6px;height:28px;padding:0 10px;border:1px solid var(--ln);border-radius:14px;background:var(--pn);font-size:12.5px;font-weight:600}
 .cal-r{display:flex;align-items:center;gap:10px}
 .cal-add{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--tint);color:var(--on);box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .cal-add svg{width:16px;height:16px}
@@ -652,14 +652,14 @@ a{color:inherit}
 <div class="sheet" id="sheet" hidden><div class="sh-bg" data-a="shClose"></div><div class="sh-c" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh-g"></div><div class="sh-h"><button type="button" class="sh-x" id="shX" data-a="shClose" aria-label="닫기" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button type="button" data-a="shClose">취소</button><b id="shT"></b><button type="button" class="ok" id="shOk">저장</button><button type="button" class="sh-v" id="shV" aria-label="저장" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="sh-b" id="shB"></div><div class="sh-f"><span class="sp"></span><button type="button" class="mb" data-a="shClose">취소</button><button type="button" class="mb p" id="shOk2">저장</button></div></div></div>
 <div class="alert" id="alert" hidden><div role="alertdialog" aria-modal="true"><b id="alT"></b><p id="alM"></p><nav><button type="button" id="alN">취소</button><button type="button" id="alY">확인</button></nav></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="page.js?v=20261221b"></script>
-<script src="core.js?v=20261221b"></script>
-<script src="cal.js?v=20261221b"></script>
-<script src="v-today.js?v=20261221b"></script>
-<script src="v-plan.js?v=20261221b"></script>
-<script src="v-theme.js?v=20261221b"></script>
-<script src="v-ref.js?v=20261221b"></script>
-<script src="v-collect.js?v=20261221b"></script>
-<script src="v-slots.js?v=20261221b"></script>
+<script src="page.js?v=20261222b"></script>
+<script src="core.js?v=20261222b"></script>
+<script src="cal.js?v=20261222b"></script>
+<script src="v-today.js?v=20261222b"></script>
+<script src="v-plan.js?v=20261222b"></script>
+<script src="v-theme.js?v=20261222b"></script>
+<script src="v-ref.js?v=20261222b"></script>
+<script src="v-collect.js?v=20261222b"></script>
+<script src="v-slots.js?v=20261222b"></script>
 </body>
 </html>
