@@ -1,7 +1,7 @@
 /* v-form.js — 취합 양식 · 화면 보며 등록
    1) 기본 양식(CF_TPL): '모듈별 행사 취합' 엑셀과 같은 구성 · 문구 · 탭
    2) cf_scan(문서): 기획전 화면(HTML)에서 구분 · 모듈 · 탭을 읽음 → 취합 표 자동 만들기, 캠페인 기획의 구성 바로가기, 상품 화면의 모듈 표시에 같이 씀
-   3) 편집: 상품 화면 안에서 바로 구분 · 이름 · 안내 · 탭을 고침 (팝업 없음 · 완료를 눌러야 저장)
+   3) 양식 수정: 상품 화면 안에서 바로 구분 · 이름 · 안내 · 탭을 고침 (팝업 없음 · 완료를 눌러야 저장)
    4) 화면 보며 등록: 상품 화면 왼쪽에 기획전 화면 · 누르면 그 모듈의 표가 열림 */
 css(`
 /* 폰 옆 스크롤 막대 · 구성 바로가기 */
@@ -23,11 +23,12 @@ css(`
 /* 화면 보며 등록 */
 .cf-g{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 .cf-g.p{grid-template-columns:324px minmax(0,1fr)}
+@media (max-width:1399px){.cf-g.p{grid-template-columns:270px minmax(0,1fr);gap:16px}}
 @media (min-width:1600px){.cf-g.p{grid-template-columns:384px minmax(0,1fr)}}
 .cf-ph{position:sticky;top:84px}
 .cf-cap{display:flex;align-items:center;justify-content:space-between;height:24px;margin:0 20px 8px 6px;font-size:12.5px;color:var(--ink2)}
 .cf-cap b{color:var(--ink);font-weight:600}
-.cf-dv{display:flex;gap:8px;height:calc(100vh - 136px);min-height:460px}
+.cf-dv{display:flex;gap:8px;height:calc(var(--vh) - 136px);min-height:460px}
 .cf-dv .ph-tr{margin:24px 0}
 .cf-vp{position:relative;flex:1;border:6px solid #111;border-radius:34px;background:#fff;overflow:hidden;color-scheme:light}
 .cf-vp iframe{position:absolute;left:0;top:0;width:390px;border:0;background:#fff;transform-origin:0 0}
@@ -36,21 +37,23 @@ css(`
 /* 취합 표 머리 */
 .cf-top{margin:0 0 14px;padding:14px 18px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}
 .cf-top h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.3px}
-.cf-top ul{margin:6px 0 0;padding:0;list-style:none;color:var(--ink2);font-size:13px;line-height:20px}
+.cf-top ul{margin:6px 0 0;padding:0;list-style:none;color:var(--ink2);font-size:14px;line-height:21px}
 .cf-top li{overflow-wrap:anywhere}
 .cf-top li::before{content:'ㆍ'}
 .cf-top textarea{display:block;width:100%;margin-top:8px}
 /* 모듈 안내 (표 위) */
 .cf-gd{margin:0 0 12px;padding:14px 18px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}
-.cf-gh{display:flex;align-items:flex-start;gap:10px}.cf-gh .co-mb{flex:none;margin-top:-2px}
-.cf-gd h2{flex:1;margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.2px}
-.cf-gd h2 small{margin-left:8px;color:var(--ink2);font-size:12.5px;font-weight:500;letter-spacing:0}
-.cf-gd p{margin:5px 0 0;font-size:13.5px;line-height:20px;white-space:pre-line;overflow-wrap:anywhere}
-.cf-pt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--ink2)}
+.cf-gh{display:flex;align-items:center;gap:16px}.cf-gh>div{flex:1;min-width:0}
+.cf-gd h3{margin:0;font-size:14.5px;line-height:21px;font-weight:600}
+.cf-gd h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.2px}
+.cf-gd h2 small{margin-left:8px;color:var(--ink2);font-size:13.5px;font-weight:500;letter-spacing:0}
+.cf-gd>p:first-child,.cf-gh>div>p:first-child{margin-top:0!important}
+.cf-gd p{margin:5px 0 0;font-size:14.5px;line-height:21px;white-space:pre-line;overflow-wrap:anywhere}
+.cf-pt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:var(--ink2)}
 .cf-pt span{flex:none}
-.cf-pt code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:0;color:var(--ink)}
+.cf-pt code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;color:var(--ink)}
 /* 표 안 구분 칸 · 예시 줄 */
-.co-grid td.cat{padding:10px 8px;background:var(--th);vertical-align:top;font-size:12px;line-height:18px;color:var(--ink2);overflow-wrap:anywhere}
+.co-grid tr td.cat.cat{height:auto;padding:10px;white-space:normal;background:var(--th);vertical-align:top;font-size:12.5px;line-height:19px;color:var(--ink2);overflow-wrap:anywhere}
 .co-grid td.cat>div{position:sticky;top:42px}
 .co-grid td.cat b{display:block;margin-bottom:4px;color:var(--ink);font-size:13px}
 .co-grid td.cat span{display:block}
@@ -59,7 +62,7 @@ css(`
 /* 목록 */
 .rt.co-mt td.sec{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rt.co-mt td small.cf-d{display:block;margin-top:2px;font-size:12px;line-height:17px;color:var(--ink2);white-space:normal}
-.rt.co-mt tr.see td:first-child{box-shadow:inset 3px 0 #0A84FF}
+.rt.co-mt tr.see td{background:light-dark(#EEF5FF,#14202E)}
 .rt.co-mt tr.g0 td{border-top:1px solid var(--ln)}
 /* 바로 편집 */
 .cf-ed{display:grid;gap:0}
@@ -112,8 +115,9 @@ textarea.cf-i{height:auto;min-height:34px;padding:7px 10px;line-height:20px;resi
 .cf-st button.k .chev{color:var(--on)}
 .cf-st .chev{flex:none;width:8px;height:14px}
 @media (max-width:1339px){.pc-grid{grid-template-columns:minmax(0,1fr)!important}.pc-left,.pc-right{position:static!important}.pc-right{height:auto!important;min-height:0!important;max-height:none!important}.pc-list{overflow:visible!important}}
-@media (min-width:1340px){.pc-grid{grid-template-columns:572px minmax(0,1fr)!important}}
-@media (max-width:899px){.cf-sv{flex-wrap:wrap}.cf-sv>.pill:first-child:not([data-a=cfCancel]){flex:1 0 100%}.ph-ix{display:none}.cf-l1{grid-template-columns:84px minmax(0,1fr)}.cf-l1 select{grid-column:1/-1}.cf-st{padding:28px 16px}}
+@media (min-width:1340px){.pc-grid{grid-template-columns:572px minmax(0,560px)!important;justify-content:center}.pc-grid.md{grid-template-columns:572px minmax(0,1fr)!important}}
+@media (min-width:1800px){.pc-grid.w3{grid-template-columns:572px minmax(340px,440px) minmax(360px,1fr)!important}}
+@media (max-width:899px){.cf-sv{flex-wrap:wrap}.cf-sv>.pill:first-child:not([data-a=cfCancel]){flex:1 0 100%}.ph-ix,.ph-tr{display:none}#pcFrame,.pc-vp>iframe{zoom:.83}.cf-l1{grid-template-columns:84px minmax(0,1fr)}.cf-l1 select{grid-column:1/-1}.cf-st{padding:28px 16px}}
 `);
 
 /* ───────── 1. 기본 양식 (취합 엑셀 '① 모듈별 행사 취합' 그대로) ─────────
@@ -307,10 +311,10 @@ function cf_mk(){const vp=$('#cfVp');if(!vp)return;const src=pc_src();vp.querySe
   const f=document.createElement('iframe');f.title='기획전 화면';f.setAttribute('sandbox','allow-scripts allow-same-origin');f.dataset.k=src.k;f.style.visibility='hidden';
   f.srcdoc=pc_inject(html).replace(PC_HEAD,()=>cf_HEAD);
   const go=()=>{let d;try{d=f.contentDocument}catch(e){return false}if(f._ok||!f.isConnected||!d||d.URL!=='about:srcdoc'||d.readyState==='loading'||!d.body)return !!f._ok;
-    f._ok=1;f.id='cfFr';if(old){old.removeAttribute('id');old.remove()}cf_size();f.style.visibility='';cf_wire(f,d,y);return true};
+    f._ok=1;f.id='cfFr';if(old){old.removeAttribute('id');old.remove()}cf_size();f.style.visibility='';/* 같은 모듈을 보던 중이면 스크롤 자리를 그대로 */f._last=old&&old._last?old._last.split('|')[0]+'|':'';cf_wire(f,d,y);return true};
   f.onload=()=>{go();setTimeout(()=>{cf_marks();cf_goSel()},300)};let n=0;const t=()=>{if(!go()&&++n<40&&f.isConnected)setTimeout(t,300)};setTimeout(t,900);vp.appendChild(f)}
 function cf_size(){const vp=$('#cfVp'),f=$('#cfFr');if(!vp||!f)return;const k=vp.clientWidth/390;f.style.transform=`scale(${k})`;f.style.height=Math.ceil(vp.clientHeight/k)+'px'}
-function cf_wire(f,d,y){const w=f.contentWindow;f._last='';
+function cf_wire(f,d,y){const w=f.contentWindow;f._last=f._last||'';
   w.addEventListener('click',e=>cf_click(e),true);
   w.addEventListener('mousemove',e=>{const m=cf_hit(d,e.pageY),id=m?m.id:'';if(f._h===id)return;f._h=id;d.querySelectorAll('#__cf div').forEach(x=>x.classList.toggle('h',x.dataset.id===id));d.documentElement.style.cursor=id?'pointer':''},true);
   let t=0;w.addEventListener('scroll',()=>{S.ui.cf_y=w.scrollY;clearTimeout(t);t=setTimeout(cf_see,80)},{passive:true});
@@ -329,7 +333,7 @@ function cf_marks(){const d=cf_doc0();if(!d||!d.body)return;const w=d.defaultVie
 const cf_hit=(d,y)=>(d.__cf||[]).find(x=>y>=x.t-14&&y<=x.z);
 function cf_click(e){const d=cf_doc0();if(!d)return;const el=e.target.closest?e.target:e.target.parentElement,pill=el&&el.closest('#__cf [data-id]'),x=pill?(d.__cf||[]).find(y=>y.id===pill.dataset.id):cf_hit(d,e.pageY),a=el&&el.closest('a');
   if(d.__mute)return;if(a||pill)e.preventDefault();if(!x)return;const m=modById(x.id);if(!m)return;
-  if(cf_E()){e.preventDefault();toast('편집을 마친 뒤 눌러 주세요');return}
+  if(cf_E()&&$('#cfEdit')){e.preventDefault();toast('양식 수정을 마친 뒤 눌러 주세요');return}
   let i=null;const tb=el&&el.closest('.tab,[role=tab]')||(x.b.k==='tabs'&&x.b.els[0].contains(el)?el.closest('button,a,li'):null);
   if(tb)i=(m.tabs||[]).findIndex(t=>t.n===cf_tx(tb));
   else if(m.kind==='look'){const l=el.closest('.look');if(l)i=[...l.parentNode.children].indexOf(l)}
@@ -356,7 +360,7 @@ function ph_track(tr,w,on){if(!tr)return;const v=ph_v(w),th=tr.firstElementChild
     const mv=x=>v.to((x.clientY-b.top-off)/Math.max(1,b.height-k.height)*v.max());if(!inT)mv(e);tr.classList.add('drag');try{tr.setPointerCapture(e.pointerId)}catch(x){}tr.onpointermove=mv;tr.onpointerup=tr.onpointercancel=()=>{tr.onpointermove=null;tr.classList.remove('drag')}};
   w.__phL=up;w.addEventListener('scroll',up,{passive:true});up();[400,1500,4000].forEach(t=>setTimeout(up,t))}
 /* root: 문서 또는 shadow root */
-function ph_index(root,w){const tr=$('#phTr'),ix=$('#phIx');if(!tr||!ix)return;const v=ph_v(w),base=w.document?0:null,yOf=el=>{const r=el.getBoundingClientRect();return r.top-(base===0?0:w.getBoundingClientRect().top)+v.y()};let items=[],sig='';
+function ph_index(root,w){const tr=$('#phTr'),ix=$('#phIx');if(!tr||!ix)return;const v=ph_v(w),base=w.document?0:null,yOf=el=>{const r=el.getBoundingClientRect();if(base===0)return r.top+v.y();const b=w.getBoundingClientRect();return (r.top-b.top)/(b.height/w.offsetHeight||1)+v.y()};let items=[],sig='';
   const build=()=>{if(!ix.isConnected)return;try{items=cf_scan(root).nav.filter(x=>x.t||x.g)}catch(e){items=[]}
     const h=items.map((x,i)=>`<button type="button" class="${x.lv?'s':''}" data-i="${i}" title="${esc([x.g,x.t].filter(Boolean).join(' '))}">${x.g?`<b>${esc(x.g)}</b>`:''}${x.g?esc(x.t):x.lv?esc(x.t):`<b>${esc(x.t)}</b>`}</button>`).join('');if(h!==sig){sig=h;ix.firstElementChild.innerHTML=h;mark()}};
   const mark=()=>{const y=v.y()+80;let k=-1;items.forEach((x,i)=>{if(yOf(x.el)<=y)k=i});if(v.y()>=v.max()-2)k=items.length-1;const bs=ix.querySelectorAll('button');bs.forEach((b,i)=>b.classList.toggle('on',i===k));const b=bs[k],bx=ix.firstElementChild;if(b&&(b.offsetTop<bx.scrollTop+20||b.offsetTop+b.offsetHeight>bx.scrollTop+bx.clientHeight-20))bx.scrollTop=b.offsetTop-bx.clientHeight/2};
@@ -375,7 +379,7 @@ function cf_after(){if(cf_on()){cf_load();cf_marks();cf_goSel()}}
 
 Object.assign(ACT,{
   cfPh:()=>{co_blur();LS.set('cfPh',!cf_on());sched()},
-  cfEdit:el=>{co_blur();cf_open(el.dataset.id||'')},
+  cfEdit:async el=>{const id=el.dataset.id||'',e=cf_E();if(e&&(e.only||'')!==id&&cf_dirty()&&!(await ask('다른 곳에서 고치던 양식을 버릴까요?','저장하지 않은 내용이 있어요.','버리기',1)))return;co_blur();cf_open(id)},
   cfBlank:()=>cf_open('',1),
   cfAuto:()=>cf_auto(),
   cfTpl:async()=>{const c=C();if(!c||!A()||S.ro||cf_auto.b||co_all().length)return;cf_auto.b=1;try{if(await cf_create(cf_tplMods(c),c.id,S.mods.length?Math.max(...S.mods.map(m=>m.ord||0)):0))toast(`취합 표 ${CF_TPL.length}개를 만들었어요`)}finally{cf_auto.b=0}},

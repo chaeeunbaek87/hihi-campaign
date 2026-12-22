@@ -1,65 +1,70 @@
-/* v-theme.js — 테마 기본 정보(투데이 오른쪽 큰 칸) · 메모(plan-report)
-   테마 기본 정보: 문서처럼 그 자리에서 바로 편집 (팝업 없음)
+/* v-theme.js — 테마 기본 정보(투데이 왼쪽 큰 칸) · 메모(plan-report)
+   둘 다 처음에는 보기 상태 · '수정'을 누르면 그 자리에서 바로 편집, '완료'를 누르면 다시 보기 (core.js edOn/edBtn)
+   테마 기본 정보:
      · 위 속성(기획전명 · 운영 기간 · 참여 팀 · 콘텐츠 ID)은 고치는 즉시 camps에 저장
      · 아래 서식 문서는 camps.themeDoc · 테마/스토리/이미지 경로 행은 camps.theme/story/folder에도 맞춰 저장 (다른 화면이 그대로 씀)
      · 맨 아래 빈 줄에 적으면 새 속성 행(좌 회색 항목 → Enter/Tab → 우 검정 내용) · 키 규칙은 아래 '문서 편집 규칙'
    메모: 메모장처럼 여러 개 · camps.notes = [{id, t, html, upd}] (배열 통째로 저장)
      · 예전 report 형식은 첫 메모 '보고 자료'로 보여 주고, 처음 고칠 때 notes로 옮김 (report.mig 표시) */
 css(`
-.th-grid{--tbtop:71px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
-@media (min-width:1280px){.th-grid{grid-template-columns:minmax(0,1fr) clamp(360px,30%,520px)}}
-.th-side{display:grid;gap:16px;min-width:0}
-#app .th-side .pn{padding:16px;border-radius:12px}
-#app .th-side .cal-h{flex-wrap:wrap;row-gap:8px}
-#app .th-side .cal-t b{min-width:0;font-size:15px}
-#app .th-side .ce:not(.big){padding:0 5px}
 .th-cnt{font-size:12.5px;font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums}
 /* 문서 (종이) · 툴바는 맨 위에 붙어 있음 */
 .th-paper{position:relative;min-width:0;background:var(--pn);border:1px solid var(--ln);border-radius:12px}
 #app .th-paper .rte{border:0;border-radius:12px;background:none}
 #app .th-paper .rte-tb{padding:7px 14px;border-radius:12px 12px 0 0}
-#app .th-paper .rte-ed{padding:2px 36px 40px;font-size:14.5px;line-height:1.75}
-#app .th-paper .rte-ed table.kv{width:calc(100% + 20px);margin:6px -10px;font-size:14.5px}
+#app .th-paper .rte-ed{padding:0 28px 28px;font-size:16px;line-height:1.7}
+#app .th-paper .rte-ed table.kv{width:calc(100% + 20px);margin:0 -10px;font-size:16px}
+/* 서식 버튼으로 넣은 글자 크기(작게 · 보통 · 크게)도 본문에 맞춰 키움 */
+#app .th-paper .rte-ed [style*="font-size:14.5px"],#app .th-paper .rte-ed [style*="font-size: 14.5px"]{font-size:16px!important}
+#app .th-paper .rte-ed [style*="font-size:12px"],#app .th-paper .rte-ed [style*="font-size: 12px"]{font-size:13.5px!important}
+#app .th-paper .rte-ed [style*="font-size:19px"],#app .th-paper .rte-ed [style*="font-size: 19px"]{font-size:21px!important}
 #app .th-paper .rte-ed>table.kv:first-child{margin-top:0}
-#app .th-paper .rte-ed table.kv td{padding:11px 10px;border:0;border-bottom:1px solid var(--ln);line-height:1.6;vertical-align:top}
-#app .th-paper .rte-ed table.kv td.k{width:112px;padding-right:16px;font-size:13px;font-weight:500;color:var(--ink2);white-space:normal}
-#app .th-paper .rte-ed table.kv td.v{font-size:14.5px;color:var(--ink)}
-#app .th-paper .rte-ed table.kv tr:last-child td{border-bottom:1px solid var(--ln)}
+#app .th-paper .rte-ed table.kv td{padding:14px 10px;border:0;border-bottom:1px solid var(--ln);line-height:1.6;vertical-align:top}
+#app .th-paper .rte-ed table.kv td.k{width:112px;padding-right:16px;font-size:14.5px;line-height:25.6px;font-weight:500;color:var(--ink2);white-space:normal}
+#app .th-paper .rte-ed table.kv td.v{font-size:16px;color:var(--ink)}
+#app .th-paper .rte:not(.ro) .rte-ed table.kv tr:last-child td{border-bottom:1px solid var(--ln)}
 #app .th-paper .rte:not(.ro) .rte-ed table.kv tr:hover td{background:var(--hover)}
 /* 속성 (좌 회색 라벨 · 우 검정 값) */
-.th-props{padding:14px 36px 0}
-.th-pr{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;min-height:46px;margin:0 -10px;padding:6px 10px;border-bottom:1px solid var(--ln)}
+.th-props{padding:8px 28px 0}
+.th-pr{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;min-height:50px;margin:0 -10px;padding:7px 10px;border-bottom:1px solid var(--ln)}
 .th-props.gx .th-pr:hover{background:var(--hover)}
 .th-pr.top{align-items:start}
 .th-pr.pv .th-v{flex-wrap:nowrap;gap:6px}
 .th-pr.pv .co-url{flex:0 1 auto;margin-right:6px}
-.th-hd{display:flex;align-items:center;gap:8px;padding:18px 36px 0}
-.th-hd h2{flex:1;margin:0;font-size:17px;font-weight:700;letter-spacing:-.3px}
-.th-k{padding-right:16px;font-size:13px;font-weight:500;line-height:34px;color:var(--ink2)}
-.th-v{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0;font-size:14.5px;color:var(--ink)}
-.th-in{width:calc(100% + 16px);height:34px;margin:0 -8px;padding:0 8px;border:0;border-radius:7px;background:none;font-size:14.5px;color:var(--ink);outline:none;transition:background .12s,box-shadow .12s}
+.th-hd{display:flex;align-items:center;gap:8px;padding:18px 20px 0 28px}
+.th-hd h2{flex:1;margin:0;font-size:14.5px;line-height:32px;font-weight:600;color:var(--ink2);letter-spacing:-.2px}
+/* 보기 상태 머리 · 기획전명(크게) · 기간 · 참여 팀 · 미리보기 주소 */
+.th-top{padding:2px 28px 18px}
+.th-top h3{margin:0;font-size:30px;line-height:38px;font-weight:700;letter-spacing:-.6px;overflow-wrap:anywhere}
+.th-top .d{display:flex;flex-wrap:wrap;gap:2px 16px;margin:6px 0 0;font-size:16px;line-height:24px;color:var(--ink)}
+.th-top .d span{color:var(--ink2)}
+.th-top .th-tags{margin-top:12px;padding:0}
+.th-top .u{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:14.5px}
+.th-top .u a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#0A66D8;text-decoration:none}
+.th-top .u a:hover{text-decoration:underline}
+#app .th-paper .rte.ro{border-top:0}
+#app .th-paper .rte.ro .rte-ed>table.kv:first-child{border-top:1px solid var(--ln)}
+.th-k{padding-right:16px;font-size:14.5px;font-weight:500;line-height:36px;color:var(--ink2)}
+.th-v{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0;font-size:16px;color:var(--ink)}
+.th-in{width:calc(100% + 16px);height:36px;margin:0 -8px;padding:0 8px;border:0;border-radius:7px;background:var(--fill);font-size:16px;color:var(--ink);outline:none;transition:background .12s,box-shadow .12s}
 .th-in.b{font-weight:600}
 .th-in.n{width:180px;margin-right:0;font-variant-numeric:tabular-nums}
 .th-in::placeholder{color:var(--ink3);font-weight:400}
-.th-in:hover{background:var(--pn)}
 .th-in:focus{background:var(--pn);box-shadow:0 0 0 1.5px var(--tint)}
 .th-per{display:inline-flex;align-items:center;gap:6px}
 .th-per i{font-style:normal;color:var(--ink3)}
-.th-dt{height:32px;padding:0 10px;border:0;border-radius:8px;background:var(--fill);font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums;outline:none}
+.th-dt{height:32px;padding:0 10px;border:0;border-radius:8px;background:var(--fill);font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;outline:none}
 .th-dt:focus{box-shadow:0 0 0 1.5px var(--tint)}
-.th-mt{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.th-mt{font-size:14px;color:var(--ink2);white-space:nowrap}
 .th-lk{padding:0;border:0;background:none;font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;cursor:pointer}
 a.th-lk{color:#0A66D8;text-decoration:none}
 a.th-lk:hover{text-decoration:underline}
 .th-tm{width:100%}
 #app .th-props .cpk{gap:6px;margin:3px 0}
-#app .th-props .cpo{height:28px;padding:0 12px;border-radius:14px;font-size:13px}
-#app .th-props .cpe{height:34px;font-size:13.5px}
-.th-tx{line-height:34px}
-.th-tx.b{font-weight:600}
-.th-tx.e{color:var(--ink3)}
+#app .th-props .cpo{height:32px;padding:0 14px;border-radius:16px;font-size:14px}
+#app .th-props .cpe{height:36px;font-size:15px}
 .th-tags{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
-.th-tags span{height:26px;padding:0 10px;border-radius:13px;background:var(--fill);font-size:13px;line-height:26px}
+.th-tags span{height:30px;padding:0 13px;border-radius:15px;background:var(--fill);font-size:14px;line-height:30px}
 /* 진행 단계 목록 */
 .th-steps{display:grid}
 .th-st{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0 -8px;padding:8px;border-radius:8px}
@@ -67,49 +72,46 @@ a.th-lk:hover{text-decoration:underline}
 .th-st:hover{background:var(--hover)}
 #app .th-st .ck{width:22px;height:22px;border-width:1.5px}
 #app .th-st .ck svg{width:12px;height:12px}
-.th-dot{justify-self:center;width:8px;height:8px;border-radius:50%;background:var(--ink3)}
-.th-dot.now{background:var(--tint)}.th-dot.late{background:var(--red)}.th-dot.done{background:var(--ln)}
+.th-st.nk{grid-template-columns:minmax(0,1fr) auto}
+.th-st.nk+.th-st.nk::before{left:8px}
 .th-stb{display:block;min-width:0;padding:0;border:0;background:none;text-align:left;color:inherit}
-.th-stb b{display:block;font-size:13.5px;font-weight:600;line-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-stb b{display:block;font-size:14px;font-weight:600;line-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th-stb small{display:block;margin-top:1px;font-size:12px;line-height:16px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
-.th-st.done .th-stb b{color:var(--ink3);font-weight:500}
+.th-shr{display:inline-flex;align-items:center;gap:10px}
+.th-st.done .th-stb b{color:var(--ink2);font-weight:500}
 .th-st.late .th-stb b{color:var(--red)}
 .th-pl{height:22px;padding:0 8px;border-radius:11px;font-size:11.5px;font-weight:700;line-height:22px;white-space:nowrap}
 .th-pl.now{background:var(--tint);color:var(--on)}
 .th-pl.late{background:light-dark(#FFE5E7,#3A1517);color:var(--red)}
-.th-pl.done{background:var(--fill);color:var(--ink3)}
+.th-pl.done{background:var(--fill);color:var(--ink2)}
 .th-pl.soon{background:var(--fill);color:var(--ink2)}
 /* 보고 자료 · 메모 */
 .th-memo{--tbtop:71px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
-@media (min-width:900px){.th-memo{grid-template-columns:236px minmax(0,1fr)}}
-@media (min-width:1280px){.th-memo{grid-template-columns:clamp(272px,22%,360px) minmax(0,1fr)}#app .th-paper .th-props,#app .th-paper .th-hd,#app .th-paper .th-nh,#app .th-paper .rte .rte-ed{padding-left:max(36px,calc((100% - 1080px) / 2));padding-right:max(36px,calc((100% - 1080px) / 2))}#app .th-paper .th-meta{margin-left:max(36px,calc((100% - 1080px) / 2));margin-right:max(36px,calc((100% - 1080px) / 2))}}
+@media (min-width:900px){.th-memo{grid-template-columns:clamp(236px,20%,320px) minmax(0,1fr)}}
 .th-nl{min-width:0;padding:6px;background:var(--pn);border:1px solid var(--ln);border-radius:12px}
-@media (min-width:900px){.th-nl{position:sticky;top:calc(var(--tbtop) + 12px);max-height:calc(100vh - var(--tbtop) - 32px);overflow-y:auto;overscroll-behavior:contain}}
+@media (min-width:900px){.th-nl{position:sticky;top:calc(var(--tbtop) + 12px);max-height:calc(var(--vh) - var(--tbtop) - 32px);overflow-y:auto;overscroll-behavior:contain}}
 @media (max-width:899px){.th-nl{max-height:280px;overflow-y:auto}}
-.th-nadd{display:flex;align-items:center;gap:8px;width:100%;height:38px;margin-bottom:2px;padding:0 10px;border:0;border-radius:8px;background:none;font-size:13.5px;font-weight:600;color:var(--ink)}
-.th-nadd svg{width:16px;height:16px}
-.th-nadd:hover{background:var(--hover)}
 .th-ni{position:relative;display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;text-align:left;color:inherit}
 .th-ni+.th-ni::before{content:'';position:absolute;top:0;left:12px;right:12px;border-top:1px solid var(--ln)}
 .th-ni.on::before,.th-ni.on+.th-ni::before{display:none}
 .th-ni:hover{background:var(--hover)}
 .th-ni.on{background:var(--sel)}
-.th-ni b{display:block;font-size:13.5px;font-weight:600;line-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-ni b{display:block;font-size:14.5px;font-weight:600;line-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th-ni b.e{color:var(--ink3)}
 .th-ni span{display:block;margin-top:2px;font-size:12px;line-height:17px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th-ni time{margin-right:6px;color:var(--ink);opacity:.72}
-.th-nh{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 12px;padding:20px 36px 0}
-.th-ttl{flex:1 1 240px;min-width:0;margin:0;padding:0;border:0;background:none;font-size:24px;line-height:34px;font-weight:700;letter-spacing:-.4px;color:var(--ink);outline:none}
+.th-nh{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 12px;padding:20px 20px 0 28px}
+.th-ttl{flex:1 1 240px;min-width:0;margin:0;padding:0;border:0;background:none;font-size:26px;line-height:34px;font-weight:700;letter-spacing:-.5px;color:var(--ink);outline:none}
 .th-ttl::placeholder{color:var(--ink3)}
-.th-na{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding-top:3px}
-.th-ab{height:28px;padding:0 10px;border:1px solid var(--ln);border-radius:7px;background:var(--pn);font-size:12.5px;font-weight:500;color:var(--ink);white-space:nowrap}
+.th-na{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding-top:1px}
+.th-ab{height:32px;padding:0 13px;border:0;border-radius:16px;background:var(--fill);font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap}
 .th-ab:hover{background:var(--hover)}
 .th-ab.r{color:var(--red)}
-.th-meta{margin:2px 36px 8px;font-size:12px;color:var(--ink2)}
+.th-meta{margin:2px 28px 14px;font-size:13px;color:var(--ink2)}
 .th-meta:empty{display:none}
-.th-np .empty{padding:90px 0}
 @media (max-width:899px){
  .th-hd{flex-wrap:wrap;padding-left:16px;padding-right:16px}
+ .th-top{padding-left:16px;padding-right:16px}.th-top h3{font-size:25px;line-height:32px}
  .th-props,.th-nh{padding-left:16px;padding-right:16px}
  #app .th-paper .rte-ed{padding:2px 16px 28px}
  .th-meta{margin-left:16px;margin-right:16px}
@@ -137,7 +139,6 @@ const th_tail=h=>/<\/table>\s*$/i.test(h)?h+'<p><br></p>':h;
 /* 서식 편집기의 툴바와 본문 사이에 머리(속성 · 제목)를 끼움 → 툴바가 종이 맨 위에 붙음 */
 const th_inject=(r,top)=>{const i=r.indexOf('<div class="rte-ed"');return i<0?top+r:r.slice(0,i)+top+r.slice(i)};
 const th_cq=s=>window.CSS&&CSS.escape?CSS.escape(String(s)):String(s).replace(/["\\]/g,'\\$&');
-const th_ST={now:'진행 중',late:'기한 지남',done:'완료',soon:'예정'};
 function th_after(){const lt=$('#app .lt'),box=$('#app [data-thtb]');if(lt&&box&&DESK.matches)box.style.setProperty('--tbtop',lt.offsetHeight+'px')}
 
 /* ───────── 테마 기본 정보 · 문서 ───────── */
@@ -187,29 +188,30 @@ function th_savePer(cid,which,box,quiet){const c=th_camp(cid);if(!c||!box)return
 function th_saveTeams(cid,w){const c=th_camp(cid);if(!c||!w)return;const hid=w.querySelector('input[type=hidden]'),etc=w.querySelector('.cpe');if(!hid)return;
   const v={[hid.name]:hid.value};if(etc)v[etc.name]=etc.value;
   const teams=[...new Set(chipVal(v,hid.name,true))];if(teams.join('|')===(c.teams||[]).join('|'))return;W.upd('camps/'+cid,{teams})}
-function th_props(c,can){const days=th_okD(c.open)&&th_okD(c.close)?Math.round((pd(c.close)-pd(c.open))/864e5)+1:0,dO=dd(c.open),dC=dd(c.close);
+/* 보기 상태 머리 */
+function th_top(c){const days=th_okD(c.open)&&th_okD(c.close)?Math.round((pd(c.close)-pd(c.open))/864e5)+1:0,tm=(c.teams||[]).filter(Boolean),cu=cidUrl(c.contentId,c.open);
+  return `<div class="th-top"><h3>${esc(c.name||'')}</h3><p class="d">${esc(md(c.open)+' – '+md(c.close))}${days>0?`<span>${days}일</span>`:''}${c.contentId?`<span>콘텐츠 ID ${esc(c.contentId)}</span>`:''}</p>${tm.length?`<div class="th-tags">${tm.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${cu?`<p class="u"><a href="${esc(cu)}" target="_blank" rel="noopener" title="${esc(cu)}">${esc(cu.replace(/^https:\/\//,''))}</a><button type="button" class="co-mb" data-a="coCopy" data-v="${esc(cu)}">주소 복사</button></p>`:''}</div>`}
+function th_props(c){const days=th_okD(c.open)&&th_okD(c.close)?Math.round((pd(c.close)-pd(c.open))/864e5)+1:0,dO=dd(c.open),dC=dd(c.close);
   const st=dO==null?'':dO>0?'D-'+dO:dC!=null&&dC>=0?'운영 '+(1-dO)+'일차':'종료';
   const meta=`<small class="th-mt">${esc([days>0?days+'일':'',st].filter(Boolean).join(' · '))}</small>`;
-  const cu=cidUrl(c.contentId,c.open),pv='';
+  const cu=cidUrl(c.contentId,c.open); 
   const row=(k,v,x)=>`<div class="th-pr${x?' '+x:''}"><span class="th-k">${k}</span><div class="th-v">${v}</div></div>`;
   /* 미리보기 주소를 그대로 보여 줌 */
   const pvR=cu?row('미리보기',`<a class="co-url" href="${esc(cu)}" target="_blank" rel="noopener" title="${esc(cu)}">${esc(cu.replace(/^https:\/\//,''))}</a><a class="co-mb k" href="${esc(cu)}" target="_blank" rel="noopener">열기 ↗</a><button type="button" class="co-mb" data-a="coCopy" data-v="${esc(cu)}">복사</button>`,'pv'):'';
-  if(!can){const tm=(c.teams||[]).filter(Boolean);
-    return `<div class="th-props ro">${row('기획전명',`<span class="th-tx b">${esc(c.name||'')}</span>`)}${row('운영 기간',`<span class="th-tx">${esc(md(c.open)+' – '+md(c.close))}</span>${meta}`)}${row('참여 팀',tm.length?`<span class="th-tags">${tm.map(t=>`<span>${esc(t)}</span>`).join('')}</span>`:'<span class="th-tx e">-</span>')}${c.contentId?row('콘텐츠 ID',`<span class="th-tx">${esc(c.contentId)}</span>${pv}`):''}${pvR}</div>`}
   /* 운영 기간이 '기획전 운영' 단계와 어긋나면 단계 날짜를 다시 잡는 버튼 (cal.js planReset · 확인 후 실행) */
   const run=planOf(c).find(x=>cal_isTpl(x)&&x.n==='기획전 운영'),off=!!run&&(run.s!==c.open||evEnd(run)!==c.close);
   return `<div class="th-props gx" data-cid="${esc(c.id)}">`+
     row('기획전명',`<input class="th-in b" data-th="name" value="${esc(c.name||'')}" placeholder="기획전명" aria-label="기획전명" autocomplete="off">`)+
     row('운영 기간',`<span class="th-per"><input type="date" class="th-dt" data-th="open" value="${esc(c.open||'')}" aria-label="오픈일"><i>–</i><input type="date" class="th-dt" data-th="close" value="${esc(c.close||'')}" aria-label="종료일"></span>${meta}${off?'<button type="button" class="th-lk" data-a="planReset">진행 단계도 옮기기</button>':''}`)+
     row('참여 팀',`<div class="th-tm" data-th="teams">${chips('th_teams',TEAMS,c.teams||[],{multi:true,other:true,ph:'팀 이름 (쉼표로 구분)'})}</div>`,'top')+
-    row('콘텐츠 ID',`<input class="th-in n" data-th="content" value="${esc(c.contentId||'')}" placeholder="예: 100000269" inputmode="numeric" aria-label="콘텐츠 ID" autocomplete="off">${pv}`)+pvR+
+    row('콘텐츠 ID',`<input class="th-in n" data-th="content" value="${esc(c.contentId||'')}" placeholder="예: 100000269" inputmode="numeric" aria-label="콘텐츠 ID" autocomplete="off">`)+pvR+
     '</div>'}
 
-/* 진행 단계 목록 · 누르면 일정 팝업(evSheet) · 왼쪽 동그라미로 완료 표시 */
-function th_steps(c){const can=A()&&!S.ro,xs=planSorted(c,MDV()),done=xs.filter(e=>e.done).length;
+/* 진행 단계 목록 · 누르면 일정 보기 · 수정을 누르면 왼쪽 동그라미로 바로 완료 표시 */
+function th_steps(c){const can=A()&&!S.ro,ed=can&&edOn('steps'),xs=planSorted(c,MDV()),done=xs.filter(e=>e.done).length;
   if(!xs.length)return sh('진행 단계','',1)+'<p class="note">등록된 단계가 없어요</p>';
-  return sh('진행 단계',`<span class="th-cnt">${done}/${xs.length} 완료</span>`,1)+`<div class="th-steps">${xs.map(e=>{const st=evSt(e),who=evWho(e),end=evEnd(e);
-    return `<div class="th-st ${st}">${can?`<button type="button" class="ck${e.done?' on':''}" data-a="calDone" data-id="${esc(e.id)}" aria-label="${esc(e.n)} ${e.done?'완료 취소':'완료'}" aria-pressed="${!!e.done}">${IC.check}</button>`:`<i class="th-dot ${st}"></i>`}<button type="button" class="th-stb" data-a="calEv" data-id="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc(md(e.s)+(end!==e.s?' – '+md(end):'')+(who?' · '+who:''))}</small></button><span class="th-pl ${st}">${th_ST[st]}</span></div>`}).join('')}</div>`}
+  return sh('진행 단계',`<span class="th-shr"><span class="th-cnt">${done}/${xs.length} 완료</span>${ed?'<button type="button" class="th-ab" data-a="planReset">단계 다시 잡기</button>':''}${can?edBtn('steps'):''}</span>`,1)+`<div class="th-steps">${xs.map(e=>{const st=evSt(e),who=evWho(e),end=evEnd(e);
+    return `<div class="th-st ${st}${can?'':' nk'}">${can&&!ed?`<span class="ck${e.done?' on':''}" data-a="calEv" data-id="${esc(e.id)}" aria-hidden="true">${IC.check}</span>`:can?`<button type="button" class="ck${e.done?' on':''}" data-a="calDone" data-id="${esc(e.id)}" aria-label="${esc(e.n)} ${e.done?'완료 취소':'완료'}" aria-pressed="${!!e.done}">${IC.check}</button>`:''}<button type="button" class="th-stb" data-a="calEv" data-id="${esc(e.id)}"><b>${esc(e.n)}</b><small>${esc(md(e.s)+(end!==e.s?' – '+md(end):'')+(who?' · '+who:''))}</small></button>${can&&(st==='done'||st==='soon')?'':`<span class="th-pl ${st}">${esc(evStN(e))}</span>`}</div>`}).join('')}</div>`}
 
 /* 혜택 · 이벤트 불러오기 · 취합 화면의 지금 값으로 채움 (편집기 화면을 직접 고친 뒤 바로 저장)
    문서: '혜택' · '이벤트' 속성 행 / 보고 메모: '- 혜택:' · '- 이벤트:' 줄 (예전 '혜택 · 이벤트 다시 채우기'와 같은 형식)
@@ -365,10 +367,10 @@ document.addEventListener('paste',e=>{const s=getSelection();if(!s.rangeCount)re
 document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.closest('.rte-tb button');if(!b||!/^(table|insertUnorderedList|insertOrderedList)$/.test(b.dataset.rc||'')||!b.closest('[data-rte="th_doc"]'))return;th_eUnslot()},true);
 
 /* 투데이에 들어가는 테마 기본 정보 종이 */
-function th_paper(c){const can=A()&&!S.ro;th_docCid=c.id;
+function th_paper(c){const can=A()&&edOn('theme');th_docCid=c.id;
   const raw=th_ovGet('d:'+c.id,c.themeDoc||''),doc=(can?th_eTail:th_tail)(th_blank(raw)?th_docInit(c):th_docFix(raw,c));
-  const hd=`<div class="th-hd"><h2>테마 기본 정보</h2>${can?'<button type="button" class="th-ab" data-a="th_fill" data-k="doc" title="취합한 혜택 · 이벤트로 문서의 혜택 · 이벤트 행을 채워요">혜택 · 이벤트 불러오기</button>':''}${visCtl('plan-theme')}</div>`;
-  return `<div class="th-paper">${th_inject(rte('th_doc',doc,{ro:!can,ph:'내용을 적어 주세요',min:can?220:0}),hd+th_props(c,can))}</div>`}
+  const hd=`<div class="th-hd"><h2>테마 기본 정보</h2>${can?'<button type="button" class="th-ab" data-a="th_fill" data-k="doc" title="취합한 혜택 · 이벤트로 문서의 혜택 · 이벤트 행을 채워요">혜택 · 이벤트 불러오기</button>':visCtl('plan-theme')}${A()?edBtn('theme'):''}</div>`;
+  return `<div class="th-paper">${th_inject(rte('th_doc',doc,{ro:!can,ph:'내용을 적어 주세요',min:can?220:0}),hd+(can?th_props(c):th_top(c)))}</div>`}
 
 /* ───────── 보고 자료 · 메모 ───────── */
 const th_repHas=c=>!!(c.report&&typeof c.report==='object'&&!c.report.mig);
@@ -384,12 +386,12 @@ function th_view(c){let xs=th_notes(c);
 /* 메모 배열 저장 · 차례대로 (앞 저장이 화면에 반영된 뒤 다음 저장을 계산해 서로 덮어쓰지 않게)
    fn(목록) → 새 목록 · true(바꿀 것 없음) · null(실패) */
 let th_chain=Promise.resolve();
-function th_put(cid,fn){return new Promise(res=>{th_chain=th_chain.then(async()=>{let pr=null;
+function th_put(cid,fn){return trk(new Promise(res=>{th_chain=th_chain.then(async()=>{let pr=null;
   try{const c=th_camp(cid),nx=c?fn(th_notes(c).map(n=>({...n}))):null;
     if(nx===true){res(true);return}if(!nx){res(false);return}
     const up={notes:nx.map(n=>({id:String(n.id),t:String(n.t||''),html:String(n.html||''),upd:+n.upd||0}))};if(th_repHas(c))up.report={mig:true};
     pr=W.upd('camps/'+cid,up);pr.then(res,()=>res(false))}catch(err){console.error(err);res(false);return}
-  await Promise.all([Promise.race([pr,sleep(300)]),sleep(40)])}).catch(()=>{})})}
+  await Promise.all([Promise.race([pr,sleep(300)]),sleep(40)])}).catch(()=>{})}))}
 const th_key=(cid,id)=>'th_n_'+cid+'_'+id;
 function th_saveHtml(cid,id,html){html=th_eStrip(html);th_ovSet('h:'+cid+':'+id,html);return th_put(cid,l=>{const x=l.find(n=>n.id===id);if(!x)return null;if(x.html===html)return true;x.html=html;x.upd=Date.now();return l})}
 function th_saveTitle(cid,id,v){th_ovSet('t:'+cid+':'+id,v);return th_put(cid,l=>{const x=l.find(n=>n.id===id);if(!x)return null;if((x.t||'')===v)return true;x.t=v;x.upd=Date.now();return l})}
@@ -410,15 +412,16 @@ async function th_copyRich(html){const txt=htmlText(html);if(!txt){toast('복사
   try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([th_mail(html)],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast('복사했어요');return}}catch(e){}
   copy(txt,'복사했어요')}
 
-VIEWS['plan-report']=()=>{const c=C();if(!c)return emptyCamp('메모');const can=A()&&!S.ro,list=th_view(c),sel=list.find(n=>n.id===S.ui.th_note)||list[0]||null,h0=head('메모','');
-  if(!list.length&&!can)return h0+'<p class="empty">메모가 없어요</p>';
+VIEWS['plan-report']=()=>{const c=C();if(!c)return emptyCamp('메모');const staff=A()&&!S.ro,list=th_view(c),sel=list.find(n=>n.id===S.ui.th_note)||list[0]||null,can=staff&&!!sel&&edOn('note:'+sel.id),h0=head('메모',staff?`<button type="button" class="cal-add" data-a="th_new">${IC.plus}새 메모</button>`:'');
+  if(sel)S.ui.th_note=sel.id;
+  if(!list.length&&!staff)return h0+'<p class="empty">메모가 없어요</p>';
   const T=n=>th_ovGet('t:'+c.id+':'+n.id,n.t||''),H=n=>th_ovGet('h:'+c.id+':'+n.id,n.html||'');
   const items=list.map(n=>{const t=T(n),on=!!sel&&n.id===sel.id;
     return `<button type="button" class="th-ni${on?' on':''}" data-a="th_pick" data-id="${esc(n.id)}"${on?' aria-current="true"':''}><b${t?'':' class="e"'}>${esc(t||'새 메모')}</b><span>${n.upd?`<time>${esc(th_when(n.upd))}</time>`:''}${esc(th_first(H(n))||'내용 없음')}</span></button>`}).join('');
-  const nav=`<nav class="th-nl" aria-label="메모 목록">${can?`<button type="button" class="th-nadd" data-a="th_new">${IC.plus}<span>새 메모</span></button>`:''}${items}</nav>`;
-  if(!sel)return h0+`<div class="th-memo" data-thtb>${nav}<div class="th-paper th-np"><p class="empty">메모가 없어요</p></div></div>`;
+  const nav=`<nav class="th-nl" aria-label="메모 목록">${items}</nav>`;
+  if(!sel)return h0+'<p class="empty">메모가 없어요</p>';
   const cid=c.id,id=sel.id,key=th_key(cid,id),t=T(sel);if(can)RTE[key]=html=>th_saveHtml(cid,id,html);
-  const top=`<div class="th-nh${can?' gx':''}" data-cid="${esc(cid)}">${can?`<input class="th-ttl" data-th="title" data-id="${esc(id)}" value="${esc(t)}" placeholder="제목" aria-label="메모 제목" autocomplete="off" maxlength="80">`:`<h2 class="th-ttl">${esc(t||'제목 없음')}</h2>`}<div class="th-na"><button type="button" class="th-ab" data-a="th_copy" data-id="${esc(id)}">복사</button>${can?`<button type="button" class="th-ab" data-a="th_fill" data-k="note" data-id="${esc(id)}" title="취합한 혜택 · 이벤트로 '- 혜택:' · '- 이벤트:' 줄을 채워요">혜택 · 이벤트 불러오기</button><button type="button" class="th-ab r" data-a="th_del" data-id="${esc(id)}">삭제</button>`:''}</div></div><p class="th-meta">${esc(th_when(sel.upd,1))}</p>`;
+  const top=`<div class="th-nh${can?' gx':''}" data-cid="${esc(cid)}">${can?`<input class="th-ttl" data-th="title" data-id="${esc(id)}" value="${esc(t)}" placeholder="제목" aria-label="메모 제목" autocomplete="off" maxlength="80">`:`<h2 class="th-ttl">${esc(t||'제목 없음')}</h2>`}<div class="th-na">${can?'':`<button type="button" class="th-ab" data-a="th_copy" data-id="${esc(id)}">복사</button>`}${can?`<button type="button" class="th-ab" data-a="th_fill" data-k="note" data-id="${esc(id)}" title="취합한 혜택 · 이벤트로 '- 혜택:' · '- 이벤트:' 줄을 채워요">혜택 · 이벤트 불러오기</button><button type="button" class="th-ab r" data-a="th_del" data-id="${esc(id)}">삭제</button>`:''}${staff?edBtn('note:'+id):''}</div></div><p class="th-meta">${esc(th_when(sel.upd,1))}</p>`;
   return h0+`<div class="th-memo" data-thtb>${nav}<div class="th-paper">${th_inject(rte(key,th_tail(H(sel)),{ro:!can,ph:'내용을 적어 주세요',min:can?360:0}),top)}</div></div>`};
 AFTER['plan-report']=()=>{th_after();
   const f=S.ui.th_focus;if(f){const i=document.querySelector('#app .th-ttl[data-id="'+th_cq(f)+'"]');if(i){delete S.ui.th_focus;i.focus()}}
@@ -426,9 +429,9 @@ AFTER['plan-report']=()=>{th_after();
 
 /* ───────── 동작 ───────── */
 Object.assign(ACT,{
-  th_new:()=>{const c=C();if(!c||!A()||S.ro)return;const n={id:nid('n'),t:'',html:'',upd:Date.now()};th_newp={cid:c.id,n,at:Date.now()};S.ui.th_note=n.id;S.ui.th_focus=n.id;
+  th_new:async()=>{if(!(await edEnd()))return;const c=C();if(!c||!A()||S.ro)return;const n={id:nid('n'),t:'',html:'',upd:Date.now()};th_newp={cid:c.id,n,at:Date.now()};S.ui.th_note=n.id;S.ui.th_focus=n.id;S.ui.ed='note:'+n.id;
     th_put(c.id,l=>[n,...l]).then(ok=>{if(!ok){if(th_newp&&th_newp.n.id===n.id)th_newp=null;sched()}});sched()},
-  th_pick:el=>{if(S.ui.th_note===el.dataset.id)return;S.ui.th_note=el.dataset.id;S.ui.th_jump=1;sched()},
+  th_pick:async el=>{const id=el.dataset.id;if(S.ui.th_note===id||!(await edEnd()))return;S.ui.th_note=id;S.ui.th_jump=1;sched()},
   th_copy:el=>{const c=C();if(!c)return;const id=el.dataset.id,n=th_view(c).find(x=>x.id===id);if(!n)return;
     const ed=document.querySelector('#app [data-rte="'+th_cq(th_key(c.id,id))+'"] .rte-ed');th_copyRich(ed?ed.innerHTML:th_ovGet('h:'+c.id+':'+id,n.html||''))},
   th_del:async el=>{const c=C();if(!c||!A()||S.ro)return;const id=el.dataset.id,list=th_view(c),i=list.findIndex(n=>n.id===id);if(i<0)return;

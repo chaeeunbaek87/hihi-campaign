@@ -9,14 +9,14 @@ css(`
 .rf-card:hover{transform:translateY(-4px);box-shadow:0 0 0 .5px var(--ln),0 16px 36px rgba(0,0,0,.1)}
 .rf-card:active{transform:translateY(-2px)}
 .rf-card:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
-.rf-img{display:flex;align-items:flex-start;aspect-ratio:3/4;margin:8px 8px 0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08);overflow:hidden}
+.rf-img{display:flex;align-items:flex-start;aspect-ratio:3/4;margin:8px 8px 0;border-radius:12px;background:#fff;overflow:hidden}
 .rf-img.fit{align-items:center}
 .rf-img img{display:block;width:100%;height:auto}
 .rf-tx{padding:12px 16px 16px}
 .rf-cd{margin:0;font-size:15px;line-height:21px;font-weight:700;letter-spacing:-.2px;overflow-wrap:anywhere}
 .rf-ds{margin:2px 0 0;font-size:13px;line-height:18px;color:var(--ink2)}
-.rf-mt{margin:8px 0 0;font-size:12px;line-height:17px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rf-mu{margin:0;font-size:13px;line-height:19px;color:var(--ink3)}
+.rf-mt{margin:6px 0 0;font-size:12.5px;line-height:18px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-mu{margin:0;font-size:13px;line-height:19px;color:var(--ink2)}
 /* 기획전 히스토리 */
 .rf-add{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 13px 0 10px;border:0;border-radius:15px;background:var(--tint);color:var(--on);font-size:13px;font-weight:600;white-space:nowrap}
 .rf-add svg{width:15px;height:15px}
@@ -30,45 +30,37 @@ css(`
 .rf-g{margin:0 0 26px}
 .rf-gh{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;line-height:22px;font-weight:700}
 .rf-gh i{font-style:normal;font-size:12px;font-weight:600;color:var(--ink2)}
-.rf-tl{position:relative;display:grid;gap:12px;padding-left:26px}
-.rf-tl::before{content:'';position:absolute;left:6px;top:12px;bottom:12px;width:2px;border-radius:1px;background:var(--ln)}
-.rf-hc{position:relative;min-width:0;padding:18px 22px 16px;border-radius:16px;background:var(--pn);box-shadow:0 0 0 .5px var(--ln)}
-.rf-hc::before{content:'';position:absolute;left:-25px;top:22px;width:12px;height:12px;border-radius:50%;background:var(--pcbg,var(--bg));box-shadow:inset 0 0 0 2px var(--ink3)}
-.rf-hc.own::before{box-shadow:inset 0 0 0 6px var(--ink3)}
-.rf-hc.st-now::before{box-shadow:inset 0 0 0 6px var(--tint)}
-.rf-hc.st-soon::before{box-shadow:inset 0 0 0 6px var(--aqua)}
-.rf-hc.cur{box-shadow:0 0 0 1.5px var(--aqua)}
-.rf-hh{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.rf-ht{min-width:0}
-.rf-hb{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:12.5px;color:var(--ink2)}
+.rf-tl{display:grid;gap:12px}
+/* 한 줄에 기획전 하나: 이름 · 테마 | 혜택 | 이벤트 */
+.rf-hc{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.1fr) minmax(0,1.2fr);gap:0 32px;min-width:0;padding:18px 24px;border-radius:16px;background:var(--pn);box-shadow:0 0 0 .5px var(--ln)}
+.rf-hc[hidden]{display:none}
+.rf-hc>div{min-width:0}
+.rf-hb{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:14px;color:var(--ink2)}
 .bd.rf-o{background:none;box-shadow:inset 0 0 0 1px var(--ln);color:var(--ink2)}
-.rf-hc h3{margin:6px 0 0;font-size:18px;line-height:24px;font-weight:700;letter-spacing:-.3px;overflow-wrap:anywhere}
-.rf-sub{margin:2px 0 0;font-size:13px;line-height:18px;color:var(--ink2)}
+.rf-hc h3{margin:6px 0 0;font-size:20px;line-height:27px;font-weight:700;letter-spacing:-.3px;overflow-wrap:anywhere}
+.rf-sub{margin:2px 0 0;font-size:14px;line-height:20px;color:var(--ink2)}
 .rf-open{flex:none;display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 11px 0 13px;border:1px solid var(--ln);border-radius:15px;background:var(--pn);color:var(--ink);font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap}
 .rf-open:hover{background:var(--hover)}
 .rf-open svg{width:13px;height:13px}
-.rf-theme{margin:10px 0 0;font-size:14px;line-height:21px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.rf-bx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--ln)}
-.rf-ct{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--ink2)}
+.rf-theme{margin:8px 0 0;font-size:15px;line-height:22px;white-space:pre-line}
+.rf-ct{margin:2px 0 8px;font-size:13px;font-weight:700;color:var(--ink2)}
 .rf-bl{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.rf-bl li{position:relative;padding-left:12px;font-size:13.5px;line-height:19px;overflow-wrap:anywhere}
-.rf-bl li::before{content:'';position:absolute;left:1px;top:8px;width:4px;height:4px;border-radius:50%;background:var(--ink3)}
-.rf-bl li small{display:block;font-size:12px;line-height:17px;color:var(--ink2)}
+.rf-bl li{font-size:15px;line-height:21px;overflow-wrap:anywhere}
+.rf-bl li small{display:block;font-size:13.5px;line-height:19px;color:var(--ink2)}
 .rf-evs{display:grid;gap:10px}
 .rf-en{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0}
-.rf-en b{font-size:13.5px;line-height:19px;font-weight:600}
-.rf-en em{font-style:normal;font-size:12px;color:var(--ink2)}
-.rf-ev dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 8px;margin:3px 0 0;font-size:12px;line-height:17px;color:var(--ink2)}
-.rf-ev dt{color:var(--ink3)}
+.rf-en b{font-size:15px;line-height:21px;font-weight:600}
+.rf-en em{font-style:normal;font-size:13.5px;color:var(--ink2)}
+.rf-ev dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:4px 0 0;font-size:14px;line-height:20px;color:var(--ink)}
+.rf-ev dt{color:var(--ink2)}
 .rf-ev dd{margin:0;overflow-wrap:anywhere}
-.rf-hf{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-size:12.5px;color:var(--ink2)}
-.rf-hf .sp{flex:1}
-.rf-hf .lk{font-size:12.5px!important}
+.rf-hn{margin:8px 0 0;font-size:13.5px;color:var(--ink2)}
+.rf-hf{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:12px 0 0;font-size:13.5px}
+.rf-hf .lk{font-size:13.5px!important}
 .rf-hf .lk.r{color:var(--red)}
-.rf-cur{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:light-dark(#0B6A6E,#8ED9DB)}
-.rf-cur::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--aqua)}
+@media (max-width:1179px){.rf-hc{grid-template-columns:minmax(0,1fr);gap:16px}}
 @media (max-width:899px){
- .rf-bx{grid-template-columns:1fr;gap:14px}.rf-hh{flex-wrap:wrap}.rf-tools .segc{width:100%}.rf-tools .segc button{flex:1;min-width:0}
+ .rf-tools .segc{width:100%}.rf-tools .segc button{flex:1;min-width:0}
 }
 `);
 
@@ -225,15 +217,14 @@ function rf_hcard(x){const own=x.t==='own',staff=A()&&!S.ro;
   const none=t=>`<p class="rf-mu">${own?t:x.hist?'없어요':'요약 준비 중'}</p>`;
   const ben=x.ben.length?`<ul class="rf-bl">${x.ben.map(b=>`<li>${esc(b.t)}${b.s?`<small>${esc(b.s)}</small>`:''}</li>`).join('')}</ul>`:none('등록된 혜택이 없어요');
   const ev=x.evs.length?`<div class="rf-evs">${x.evs.map(rf_evHTML).join('')}</div>`:none('등록된 이벤트가 없어요');
-  const fl=[],fr=[];
+  const fl=[],fr=[],url=String(x.url||'').trim();if(okUrl(url))fr.push(`<a class="rf-open" href="${esc(url)}" target="_blank" rel="noopener">페이지 열기${RF_IC.out}</a>`);
   if(own){if(x.nMods!=null)fl.push('모듈 '+x.nMods+'개');if(x.nRows!=null)fl.push('취합 '+x.nRows+'건');
-    if(staff&&x.refKey)fr.push(`<button type="button" class="lk r" data-a="rfRefDel" data-key="${esc(x.refKey)}">참고 해제</button>`);
-    if(x.cur)fr.push('<span class="rf-cur">지금 보는 기획전</span>');else fr.push(`<button type="button" class="lk" data-a="rfCamp" data-id="${esc(x.id)}">이 기획전 열기</button>`)}
-  else{if(staff&&x.edit)fr.push(`<button type="button" class="lk" data-a="rfRefEdit" data-key="${esc(x.key)}">편집</button>`,`<button type="button" class="lk r" data-a="rfRefDel" data-key="${esc(x.key)}">삭제</button>`)}
-  const ft=fl.length||fr.length?`<div class="rf-hf"><span>${fl.join(' · ')}</span><span class="sp"></span>${fr.join('')}</div>`:'';
+    if(!x.cur)fr.push(`<button type="button" class="rf-open" data-a="rfCamp" data-id="${esc(x.id)}">이 기획전으로 바꾸기</button>`);
+    if(staff&&x.refKey)fr.push(`<button type="button" class="lk r" data-a="rfRefDel" data-key="${esc(x.refKey)}">참고 해제</button>`);}
+  else{if(staff&&x.edit)fr.push(`<button type="button" class="ed-i" data-a="rfRefEdit" data-key="${esc(x.key)}" aria-label="${esc(x.name)} 수정" title="수정">${IC.pen}</button>`)}
+  const ft=(fl.length?`<p class="rf-hn">${fl.join(' · ')}</p>`:'')+(fr.length?`<div class="rf-hf">${fr.join('')}</div>`:'');
   const q=[x.name,x.sub,x.period,x.theme,own?'우리 기획전':'참고 기획전',...x.ben.map(b=>b.t+' '+b.s),...x.evs.map(e=>[e.name,e.period,e.how,e.prize,e.announce].join(' '))].join(' ').replace(/\s+/g,' ').toLowerCase();
-  const url=String(x.url||'').trim();
-  return `<article class="rf-hc ${own?'own st-'+x.st:'ref'}${x.cur?' cur':''}" data-t="${own?'own':'ref'}" data-q="${esc(q)}"><div class="rf-hh"><div class="rf-ht"><div class="rf-hb">${bd}${x.period?`<span>${esc(x.period)}</span>`:''}</div><h3>${esc(x.name)}</h3>${x.sub?`<p class="rf-sub">${esc(x.sub)}</p>`:''}</div>${okUrl(url)?`<a class="rf-open" href="${esc(url)}" target="_blank" rel="noopener">페이지 열기${RF_IC.out}</a>`:''}</div>${x.theme?`<p class="rf-theme">${esc(x.theme)}</p>`:''}<div class="rf-bx"><div><p class="rf-ct">혜택</p>${ben}</div><div><p class="rf-ct">이벤트</p>${ev}</div></div>${ft}</article>`}
+  return `<article class="rf-hc ${own?'own st-'+x.st:'ref'}${x.cur?' cur':''}" data-t="${own?'own':'ref'}" data-q="${esc(q)}"><div><div class="rf-hb">${bd}${x.cur?'<span class="bd k">지금 보는 기획전</span>':''}${x.period?`<span>${esc(x.period)}</span>`:''}</div><h3>${esc(x.name)}</h3>${x.sub?`<p class="rf-sub">${esc(x.sub)}</p>`:''}${x.theme?`<p class="rf-theme">${esc(x.theme)}</p>`:''}${ft}</div><div><p class="rf-ct">혜택</p>${ben}</div><div><p class="rf-ct">이벤트</p>${ev}</div></article>`}
 VIEWS['plan-history']=()=>{const items=rf_items(),f=S.ui.rf_f||'all',c=C(),staff=A()&&!S.ro;
   const nRef=items.filter(x=>x.t==='ref').length,nOwn=items.length-nRef;
   let h=head('기획전 히스토리',staff&&c?`<button type="button" class="rf-add" data-a="rfRefAdd">${IC.plus}<span>참고 기획전</span></button>`:'',esc('기획전 '+items.length+'개'));
@@ -255,9 +246,9 @@ function rf_filter(){const root=document.querySelector('#app .rf-hist');if(!root
 AFTER['plan-history']=()=>{rf_ensure();rf_filter()};
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('rf-q'))return;S.ui.rf_q=t.value;rf_filter()});
 
-/* 참고 기획전 추가 · 편집 (관리자 · 담당자) · 지금 기획전의 refs 줄 "이름 | 기간 | 링크" 로 저장 */
+/* 참고 기획전 추가 · 수정 (관리자 · 담당자) · 지금 기획전의 refs 줄 "이름 | 기간 | 링크" 로 저장 */
 function rf_refSheet(x){if(!A()||S.ro)return;const isN=!x;if(isN&&!C()){toast('기획전을 먼저 골라 주세요');return}
-  sheet({t:isN?'참고 기획전 추가':'참고 기획전',ok:'저장',ios:true,
+  sheet({t:isN?'참고 기획전 추가':'참고 기획전 수정',ok:'저장',ios:true,
     html:grp(fi('name','이름',x?x.name:'','text','예) 2025 홀리데이 기획전')+fi('period','기간',x?x.period:'','text','예) 2025.12.1 – 12.25')+fi('url','링크',x?x.url:'','url','https://hi.thehyundai.com/contents/…'))+(isN?'':`<button type="button" class="dang" data-a="rfRefDel" data-key="${esc(x.key)}">삭제</button>`),
     onOpen:b=>{const i=b.querySelector('[name=name]');if(i)setTimeout(()=>i.focus(),80)},
     onOk:async(f,v)=>{const name=rf_cl(v.name),period=rf_cl(v.period),url=String(v.url||'').trim().replace(/\|/g,'%7C');

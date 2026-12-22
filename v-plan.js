@@ -1,6 +1,6 @@
 /* v-plan.js — 캠페인 기획 (route 'plan-camp')
    왼쪽: 폰 화면 (올린 HTML 초안 · 없으면 모듈로 만든 화면, iframe) / 오른쪽: 피드백 (위치 핀 · 답글 · 해결)
-   관리자 · 담당자는 위쪽 전환으로 '모듈 구성' (모듈 편집 · MD 모듈 추가 제안 반영)
+   관리자 · 담당자: 넓은 화면은 폰 · 피드백 · 모듈 구성을 나란히, 좁은 화면은 위쪽 전환으로 '모듈 구성' (수정을 눌러야 순서 · 내용을 고침)
    투데이 위젯(전역): fbTodayHTML() 관리자 · 담당자 / fbMineHTML() MD / fbUnseen() 사이드바 배지
    피드백 = talk/{id} {camp, topic:'_fb', text, pr:'must'|'want'|'idea', pin:{x(문서 폭 %), y(문서 위에서 px), w(그때 문서 폭 px), snip, src:'draft'|'build', at(초안 시각), box},
             team, name, uid, adm, st:'open'|'done', re:[{text, team, name, adm, uid, at}], at} */
@@ -15,7 +15,7 @@ css(`
 .pc-cap .nm{overflow:hidden;text-overflow:ellipsis}
 .pc-cap .lk{padding:0!important;font-size:12px!important}
 /* 폰 */
-.pc-phone{position:relative;flex:none;width:410px;max-width:100%;height:calc(100vh - 150px);min-height:560px;max-height:940px;padding:10px;border-radius:60px;background:#0C0C0D;box-shadow:inset 0 0 0 1.5px #3A3A3C,0 0 0 1px rgba(0,0,0,.06),0 32px 64px -28px rgba(0,0,0,.45),0 14px 28px -16px rgba(0,0,0,.28);transition:box-shadow .2s}
+.pc-phone{position:relative;flex:none;width:410px;max-width:100%;height:calc(var(--vh) - 150px);min-height:560px;max-height:940px;padding:10px;border-radius:60px;background:#0C0C0D;box-shadow:inset 0 0 0 1.5px #3A3A3C,0 0 0 1px rgba(0,0,0,.06),0 32px 64px -28px rgba(0,0,0,.45),0 14px 28px -16px rgba(0,0,0,.28);transition:box-shadow .2s}
 .pc-phone.cm{box-shadow:inset 0 0 0 1.5px #3A3A3C,0 0 0 3px #0A84FF,0 32px 64px -28px rgba(10,132,255,.5)}
 .pc-scr{position:relative;display:flex;flex-direction:column;width:100%;height:100%;border-radius:50px;overflow:hidden;background:#fff;isolation:isolate;color-scheme:light}
 .pc-sb{flex:none;position:relative;display:flex;align-items:center;justify-content:space-between;height:48px;padding:4px 28px 0 40px;background:#fff;color:#000;font:600 15px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",Pretendard,sans-serif;letter-spacing:-.2px}
@@ -39,21 +39,20 @@ css(`
 .pc-pvs{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .pc-pvs::-webkit-scrollbar{display:none}
 /* 머리 오른쪽 */
-.pc-hs button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.segc.pc-hs button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 .pc-hs em{display:inline-grid;place-items:center;min-width:18px;height:16px;padding:0 5px;border-radius:8px;background:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.14));color:var(--ink2);font-size:10.5px;font-style:normal;font-weight:700;line-height:1}
 .pc-hs em.r{background:var(--red);color:#fff}
 .pc-pill{display:inline-flex!important;align-items:center;gap:5px}
 .pc-pill svg{flex:none;width:15px;height:15px}
 /* 오른쪽 패널 */
-.pc-right{position:sticky;top:var(--pc-top);display:flex;flex-direction:column;height:calc(100vh - 118px);min-height:592px;max-height:972px;border:1px solid var(--ln);border-radius:14px;background:var(--pn);box-shadow:0 1px 2px rgba(0,0,0,.03),0 12px 32px -20px rgba(0,0,0,.18);overflow:hidden}
+.pc-right{position:sticky;top:var(--pc-top);display:flex;flex-direction:column;max-height:calc(var(--vh) - 104px);border:1px solid var(--ln);border-radius:14px;background:var(--pn);box-shadow:0 1px 2px rgba(0,0,0,.03),0 12px 32px -20px rgba(0,0,0,.18);overflow:hidden}
 .pc-ph{flex:none;padding:14px 16px 12px;border-bottom:1px solid var(--ln)}
 .pc-ph1{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.pc-ph1 h2{flex:none;margin:0;font-size:16px;line-height:24px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
-.pc-ph1 h2 span{margin-left:6px;color:var(--ink2);font-weight:600}
+.pc-ph1 h2{flex:none;display:flex;align-items:center;gap:7px;margin:0;font-size:17px;line-height:24px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
+.pc-ph1 h2 span{color:var(--ink2);font-weight:600}
 .pc-ph2{display:flex;align-items:center;gap:8px;margin-top:12px}
-.pc-cta{flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 12px;border:0;border-radius:16px;background:var(--tint);color:var(--on);font-size:13px;font-weight:600;white-space:nowrap;transition:background .15s}
+.pc-cta{flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px 0 11px;border:0;border-radius:16px;background:var(--tint);color:var(--on);font-size:13.5px;font-weight:600;white-space:nowrap;transition:background .15s}
 .pc-cta svg{width:16px;height:16px}
-.pc-cta kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:rgba(255,255,255,.2);font-family:inherit;font-size:11px;font-weight:600;line-height:1}
 .pc-cta.on{background:#0A84FF;color:#fff}
 .pc-cta.p{padding:0 14px 0 10px}
 .pc-seg{display:flex;flex:1;min-width:0;padding:2px;border-radius:9px;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24))}
@@ -90,16 +89,15 @@ css(`
 .pc-pr.i{background:var(--fill);color:var(--ink2)}
 .pc-tag{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:var(--fill);color:var(--ink2);font-size:11px;font-weight:600;white-space:nowrap}
 .pc-tag.a{height:18px;margin-right:6px;background:#DDF1F2;color:#0B4C4F;vertical-align:1px}
-.pc-new{flex:none;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;background:light-dark(#E8F2FF,#0D2540);color:#0A84FF;font-size:11px;font-weight:700;white-space:nowrap}
-.pc-new::before{content:'';width:6px;height:6px;border-radius:50%;background:#0A84FF}
+.pc-new{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;background:var(--red);color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap}
 .pc-snip{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:24px;margin-top:8px;padding:0 8px;border-radius:7px;background:var(--fill);color:var(--ink2);font-size:12px;font-weight:500;vertical-align:top}
 .pc-snip svg{flex:none;width:13px;height:13px}
 .pc-snip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc-snip i{flex:none;margin-left:2px;padding:0 5px;border-radius:4px;background:light-dark(#FFF0D9,#3A2C10);color:light-dark(#8A5300,#FFC266);font-size:10.5px;font-style:normal;font-weight:600;line-height:16px}
 .pc-snip.on{background:light-dark(#E8F2FF,#0D2540);color:#0A84FF}
-.pc-tx{margin:8px 0 0;font-size:14px;line-height:21px;color:var(--ink);overflow-wrap:anywhere}
+.pc-tx{margin:8px 0 0;font-size:15px;line-height:22px;color:var(--ink);overflow-wrap:anywhere}
 .pc-tx a,.pc-re-t a{color:#0A66D8;text-decoration:underline;text-underline-offset:2px}
-.pc-by{margin:6px 0 0;font-size:12px;color:var(--ink2)}
+.pc-by{margin:6px 0 0;font-size:12.5px;color:var(--ink2)}
 .pc-rc{display:flex;align-items:center;gap:6px;width:calc(100% - 28px);margin:-2px 14px 12px;padding:6px 10px;border:0;border-radius:8px;background:var(--fill);color:var(--ink2);font-size:12px;text-align:left}
 .pc-rc svg{flex:none;width:14px;height:14px}
 .pc-rc span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -129,7 +127,7 @@ css(`
 .pc-edit textarea:focus,.pc-cmp textarea:focus,.pc-in:focus{box-shadow:0 0 0 2px rgba(10,132,255,.35)}
 .pc-edit .pc-acts{padding:10px 0 0}
 /* 새 의견 */
-.pc-cmp{flex:0 1 auto;min-height:0;overflow-y:auto;margin:12px 12px 0;padding:12px 14px 14px;border:1.5px solid #0A84FF;border-radius:14px;background:var(--pn);box-shadow:0 10px 28px -16px rgba(10,132,255,.55);animation:pcIn .18s ease-out}
+.pc-cmp{flex:none;max-height:calc(var(--vh) - 244px);overflow-y:auto;margin:12px 12px 0;padding:12px 14px 14px;border:1.5px solid #0A84FF;border-radius:14px;background:var(--pn);box-shadow:0 10px 28px -16px rgba(10,132,255,.55);animation:pcIn .18s ease-out}
 .pc-cmp-h{display:flex;align-items:center;gap:8px;min-width:0}
 .pc-cmp-h b{flex:none;font-size:14px;font-weight:700}
 .pc-cmp-h .pc-snip{flex:0 1 auto;min-width:0;margin:0}
@@ -139,8 +137,6 @@ css(`
 .pc-prs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:30px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--ink);font-size:12.5px;font-weight:500;white-space:nowrap}
 .pc-prs button.on{background:light-dark(#fff,#636366);box-shadow:0 2px 6px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04);font-weight:700}
 .pc-edit .pc-prs{margin:0 0 8px}
-.pc-dot{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:light-dark(#111,#fff)}
-.pc-dot.m{background:#E8141E}.pc-dot.i{background:#AEAEB2}
 .pc-l{margin:12px 2px 6px;font-size:12px;font-weight:600;color:var(--ink2)}
 .pc-cmp .cpk{gap:6px;margin:0 0 8px}
 .pc-cmp .cpo{height:30px;padding:0 12px;font-size:12.5px}
@@ -152,28 +148,28 @@ css(`
 .pc-send{flex:none;height:32px;padding:0 16px;border:0;border-radius:16px;background:var(--tint);color:var(--on);font-size:13px;font-weight:700}
 .pc-send:disabled{opacity:.4}
 /* 모듈 구성 */
-.pc-ml{padding:4px 16px 16px;background:var(--pn)}
+.pc-ml{padding:4px 18px 16px;background:var(--pn)}
+.pc-ml>.pc-empty{grid-column:1/-1}
+/* 넓은 화면: 모듈 목록은 두 줄로 */
+@media (min-width:1600px){.md .pc-ml:not(.one){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}.md .pc-ml:not(.one) .pc-mr:nth-child(2){border-top:0}}
+@media (min-width:2200px){.w3 .pc-ml{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}.w3 .pc-ml:not(.one) .pc-mr:nth-child(2){border-top:0}.w3 .pc-ml.one{display:block}}
 .pc-mr{position:relative;display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--ln)}
 .pc-mr:first-child{border-top:0}
 .pc-mr-m{flex:1;display:flex;align-items:center;gap:12px;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left}
 .pc-mr .ic{flex:none}
 .pc-mr-t{display:block;flex:1;min-width:0}
-.pc-mr-t b{display:block;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pc-mr-t small{display:block;margin-top:1px;font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-mr-t b{display:block;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-mr-t small{display:block;margin-top:1px;font-size:12.5px;color:var(--ink2);line-height:17px;overflow-wrap:anywhere}
 .pc-mr-t .bds{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.pc-mr-m:hover b{text-decoration:underline;text-underline-offset:2px}
 .pc-mr-n{display:block;margin-top:4px;font-size:12px;line-height:17px;color:var(--ink2);white-space:pre-line;overflow-wrap:anywhere}
 .pc-mr-r{flex:none;display:flex;align-items:center;gap:4px}
-.pc-ib{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink2);opacity:0;transition:opacity .12s}
-.pc-mr:hover .pc-ib,.pc-ib:focus-visible{opacity:1}
+.pc-ib{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink2)}
 .pc-ib:hover{background:var(--hover);color:var(--ink)}
 .pc-ib:disabled{visibility:hidden}
 .pc-ib svg{width:15px;height:15px}
 .pc-mr.ask{margin:4px -8px;padding:10px 8px;border-top:0;border-radius:12px;background:light-dark(#EEF8F8,#10292A)}
 .pc-mr.ask+.pc-mr{border-top:0}
 /* 투데이 위젯 */
-.pc-cnt{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:700;line-height:22px;text-align:center}
-.pc-cnt.z{background:var(--fill);color:var(--ink2)}
 .pc-ti{display:block;width:100%;padding:10px 0;border:0;border-top:1px solid var(--ln);background:none;color:inherit;text-align:left}
 .sh+.pc-ti{border-top:0}
 button.pc-ti:hover{background:var(--hover);box-shadow:-8px 0 0 var(--hover),8px 0 0 var(--hover)}
@@ -181,16 +177,15 @@ button.pc-ti:hover{background:var(--hover);box-shadow:-8px 0 0 var(--hover),8px 
 .pc-ti-h time{flex:none;margin-left:auto;padding-left:6px;font-size:11.5px;color:var(--ink2)}
 .pc-ti-s{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--ink2)}
 .pc-ti .pc-no{min-width:20px;height:20px;font-size:11px}
-.pc-ti-t{margin:5px 0 0;font-size:13.5px;line-height:19px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.pc-ti-t{margin:5px 0 0;font-size:14.5px;line-height:21px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .pc-ti small{display:block;margin-top:3px;font-size:12px;color:var(--ink2)}
 .pc-ti-re{display:block;margin-top:7px;padding:7px 10px;border-radius:10px;background:var(--fill);font-size:12px;color:var(--ink2)}
 .pc-ti-re b{color:var(--ink);font-weight:600}
 .pc-ti-re span{margin-top:2px;font-size:13px;line-height:18px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.pc-ti-re.new{background:light-dark(#EAF6F6,#12292A);box-shadow:inset 3px 0 0 var(--aqua)}
+.pc-ti-re.new{background:light-dark(#FFF0F1,#3A1517)}
 .pc-more{display:block;width:100%;margin-top:2px;padding:9px 0 0;border:0;border-top:1px solid var(--ln);background:none;color:var(--ink2);font-size:12.5px;font-weight:600;text-align:center}
 .pc-more:hover{color:var(--ink)}
-@media (max-width:1180px){.pc-grid{grid-template-columns:minmax(0,1fr)}.pc-left,.pc-right{position:static}.pc-right{height:auto;min-height:0;max-height:none}.pc-list{overflow:visible}}
-@media (max-width:899px){.pc-wrap{margin-top:12px}.pc-cap{width:100%}.pc-phone{height:76vh;min-height:520px;border-radius:52px}.pc-scr{border-radius:42px}.pc-seg button{padding:0 4px;font-size:11.5px}}
+@media (max-width:899px){.pc-wrap{margin-top:12px}.pc-cap{width:100%}.pc-phone{height:calc(var(--vh) * .76);min-height:520px;border-radius:52px}.pc-scr{border-radius:42px}.pc-seg button{padding:0 4px;font-size:11.5px}}
 `);
 
 /* ───────── 상수 ───────── */
@@ -237,7 +232,10 @@ html.__pcfb-on #__pcfb .p{cursor:pointer!important}</style>`;
 /* ───────── 상태 · 도구 ───────── */
 function pc_ui(){const u=S.ui;if(!u.pc_f)u.pc_f='all';if(!u.pc_rt)u.pc_rt={};if(!u.pc_cmp)u.pc_cmp={text:'',pr:'want',team:'',name:''};return u}
 const pc_mode=()=>A()&&S.ui.pc_mode==='mods'?'mods':'fb';
-const pc_lay=()=>[S.cid,ROLE(),pc_mode(),DESK.matches?1:0,S.as||'-',S.got.draft?1:0].join('|');
+/* 폰 · 피드백 · 모듈 구성을 나란히 놓을 만큼 넓은 화면 */
+const PC_W=matchMedia('(min-width:1800px)');PC_W.addEventListener('change',()=>sched());
+const pc_w3=()=>PC_W.matches&&A()&&pc_mode()==='fb';
+const pc_lay=()=>[S.cid,ROLE(),pc_mode(),DESK.matches?1:0,pc_w3()?1:0,S.as||'-',S.got.draft?1:0].join('|');
 const pc_all=()=>S.talk.filter(t=>t&&t.topic==='_fb').sort((a,b)=>(a.at||0)-(b.at||0));
 const pc_nos=()=>{const m={};pc_all().forEach((t,i)=>{m[t.id]=i+1});return m};
 const pc_prk=t=>PC_PR[t&&t.pr]?t.pr:'want';
@@ -274,7 +272,7 @@ function pc_visit(){const u=pc_ui();
 
 /* ───────── 화면 조각 ───────── */
 function pc_headR(){if(!A())return '';const mode=pc_mode(),open=S.got.talk?pc_all().filter(t=>t.st!=='done').length:0,ak=S.asks.filter(a=>a.st==='검토').length;
-  let h=`<div class="segc pc-hs" role="tablist" aria-label="보기 전환"><button type="button" role="tab" aria-selected="${mode==='fb'}" class="${mode==='fb'?'on':''}" data-a="pcMode" data-m="fb">화면 · 피드백${open&&mode!=='fb'?`<em>${open}</em>`:''}</button><button type="button" role="tab" aria-selected="${mode==='mods'}" class="${mode==='mods'?'on':''}" data-a="pcMode" data-m="mods">모듈 구성${ak&&mode!=='mods'?`<em class="r">${ak}</em>`:''}</button></div>`;
+  let h=PC_W.matches?'':`<div class="segc pc-hs" role="tablist" aria-label="보기 전환"><button type="button" role="tab" aria-selected="${mode==='fb'}" class="${mode==='fb'?'on':''}" data-a="pcMode" data-m="fb">화면 · 피드백${open?`<em class="r">${open}</em>`:''}</button><button type="button" role="tab" aria-selected="${mode==='mods'}" class="${mode==='mods'?'on':''}" data-a="pcMode" data-m="mods">모듈 구성${ak?`<em class="r">${ak}</em>`:''}</button></div>`;
   if(mode==='fb'&&!S.ro)h+=`<button type="button" class="pill pc-pill" data-a="pcUp">${PC_I.up}${S.draft&&S.draft.html?'초안 바꾸기':'초안 올리기'}</button>`;
   return h+`<button type="button" class="pill pc-pill" data-a="pcDl"${mode==='mods'?' data-gen="1"':''}>${PC_I.dl}HTML 받기</button>`}
 function pc_capHTML(mods){const d=S.draft,ed=A()&&!S.ro;
@@ -285,12 +283,12 @@ function pc_phoneHTML(mods){const u=pc_ui();
   const vp=mods?'<div class="pc-vp ok" id="pcPv"></div>':S.got.draft?`<div class="pc-vp"><iframe id="pcFrame" title="캠페인 화면" sandbox="${PC_SANDBOX}"></iframe><div class="pc-ld">불러오는 중이에요</div></div>`:'<div class="pc-vp"><div class="pc-ld">불러오는 중이에요</div></div>';
   const cmb=mods?'':`<div class="pc-cmb">${PC_I.cm}<span id="pcCmbT">${esc(pc_cmbTx())}</span><button type="button" data-a="pcNoPin">위치 없이</button><button type="button" class="x" data-a="pcCmOff" aria-label="의견 남기기 취소">${IC.x}</button></div>`;
   return `<div class="pc-cap" id="pcCap">${pc_capHTML(mods)}</div><div class="pc-pw"><div class="pc-phone${!mods&&u.pc_cm?' cm':''}" id="pcPhone"><div class="pc-scr"><div class="pc-sb"><b>9:41</b><i></i>${PC_SBI}</div>${vp}${cmb}<i class="pc-home"></i></div></div>${ph_rail()}</div>`}
-const pc_prBtns=(cur,act)=>PC_PK.map(k=>`<button type="button" role="radio" aria-checked="${cur===k}" class="${cur===k?'on':''}" data-a="${act}" data-v="${k}"><i class="pc-dot ${PC_C[k]}"></i>${PC_PR[k]}</button>`).join('');
+const pc_prBtns=(cur,act)=>PC_PK.map(k=>`<button type="button" role="radio" aria-checked="${cur===k}" class="${cur===k?'on':''}" data-a="${act}" data-v="${k}">${PC_PR[k]}</button>`).join('');
 function pc_phHTML(all){const u=pc_ui(),base=all.filter(t=>u.pc_done||t.st!=='done'),dn=all.filter(t=>t.st==='done').length;
-  const cnt=k=>k==='all'?base.length:base.filter(t=>pc_prk(t)===k).length;
-  const cta=S.ro?'':`<button type="button" class="pc-cta${u.pc_cm?' on':''}" data-a="pcCm" aria-pressed="${!!u.pc_cm}" title="의견 남기기 (C)">${u.pc_cm?'선택 취소<kbd>esc</kbd>':`${PC_I.cm}의견 남기기<kbd>C</kbd>`}</button>`;
+  const open=all.length-dn,cnt=k=>k==='all'?base.length:base.filter(t=>pc_prk(t)===k).length;
+  const cta=S.ro?'':`<button type="button" class="pc-cta${u.pc_cm?' on':''}" data-a="pcCm" aria-pressed="${!!u.pc_cm}" title="의견 남기기 (C)">${u.pc_cm?'선택 취소':`${PC_I.cm}의견 남기기`}</button>`;
   const tg=dn?`<button type="button" class="pc-tg${u.pc_done?' on':''}" data-a="pcDone" aria-pressed="${!!u.pc_done}" title="해결된 의견 보기"><i></i>해결됨 ${dn}</button>`:'';
-  return `<div class="pc-ph"><div class="pc-ph1"><h2>피드백${S.got.talk?`<span>${base.length}</span>`:''}</h2><span class="pc-sp"></span>${tg}${cta}</div><div class="pc-ph2"><div class="pc-seg" role="tablist" aria-label="반영 희망 정도">${[['all','전체'],...PC_PK.map(k=>[k,PC_PR[k]])].map(([k,l])=>`<button type="button" role="tab" aria-selected="${u.pc_f===k}" class="${u.pc_f===k?'on':''}" data-a="pcF" data-f="${k}">${k==='all'?'':`<i class="pc-dot ${PC_C[k]}"></i>`}<span class="l">${l}</span><em>${cnt(k)}</em></button>`).join('')}</div></div></div>`}
+  return `<div class="pc-ph"><div class="pc-ph1"><h2>피드백${S.got.talk&&open?(A()?`<em class="rb-n">${open}</em>`:`<span>${open}</span>`):''}</h2><span class="pc-sp"></span>${tg}${cta}</div><div class="pc-ph2"><div class="pc-seg" role="tablist" aria-label="반영 희망 정도">${[['all','전체'],...PC_PK.map(k=>[k,PC_PR[k]])].map(([k,l])=>`<button type="button" role="tab" aria-selected="${u.pc_f===k}" class="${u.pc_f===k?'on':''}" data-a="pcF" data-f="${k}"><span class="l">${l}</span><em>${cnt(k)}</em></button>`).join('')}</div></div></div>`}
 function pc_cmpHTML(){const u=pc_ui(),n=u.pc_new,cm=u.pc_cmp,w=WHO();
   const chip=n.nopin?`<span class="pc-snip">${PC_I.tg}<span>위치 없이</span></span>`:`<span class="pc-snip on" title="선택한 부분">${PC_I.tg}<span>${esc(n.snip||'선택한 부분')}</span></span>`;
   return `<form class="pc-cmp" id="pcCmp" data-keep autocomplete="off"><div class="pc-cmp-h"><b>새 의견</b>${chip}<button type="button" class="pc-x" data-a="pcCancel" aria-label="닫기">${IC.x}</button></div>`+
@@ -323,20 +321,22 @@ function pc_panelHTML(){const u=pc_ui(),all=pc_all();let h=pc_phHTML(all);
   else{const xs=pc_vis(),nos=pc_nos(),src=pc_src();h+=xs.length?xs.map(t=>pc_card(t,nos,src)).join(''):`<div class="pc-empty">${PC_I.cm}<p>${all.length?'해당하는 의견이 없어요':'아직 의견이 없어요'}</p></div>`}
   return h+'</div>'}
 /* 모듈 구성 (관리자 · 담당자) */
-function pc_modRows(ms){const as=S.asks.filter(a=>a.st!=='반영'),kn=k=>(KINDS[k]||{}).n||k||'';let tm='',h='';const sec=modSecs();
+function pc_modRows(ms,ed){const as=S.asks.filter(a=>a.st!=='반영'),kn=k=>(KINDS[k]||{}).n||k||'';let tm='',h='';const sec=modSecs();
   const askRow=a=>`<div class="pc-mr ask"><span class="ic a">${IC.plus}</span><span class="pc-mr-t"><b><span class="pc-tag a">제안</span>${esc(a.title||'제목 없음')}</b><small>${esc([pc_who(a),kn(a.kind)].filter(Boolean).join(' · '))}</small>${a.note?`<span class="pc-mr-n">${esc(a.note)}</span>`:''}</span><span class="pc-mr-r">${a.st==='보류'?'<span class="bd">보류</span>':''}${S.ro?'':`<button type="button" class="pill k" data-a="pcAskOk" data-id="${esc(a.id)}">반영</button>${a.st!=='보류'?`<button type="button" class="pill" data-a="pcAskNo" data-id="${esc(a.id)}">보류</button>`:''}`}</span></div>`;
-  ms.forEach((m,i)=>{tm=sec[m.id]||'';const n=ct(m)?S.rows.filter(r=>r.mod===m.id).length:0,id=esc(m.id);
+  ms.forEach((m,i)=>{tm=sec[m.id]||'';/* 앞칸 시간 · 종류와 같은 말은 되풀이하지 않음 */const nm=String(m.name||kn(m.kind)),sub=[kn(m.kind)===nm||m.kind==='head'?'':kn(m.kind),m.code].filter(Boolean).join(' · '),n=ct(m)?S.rows.filter(r=>r.mod===m.id).length:0,id=esc(m.id);
     const bds=(n?`<span class="bd">취합 ${n}건</span>`:'')+(m.set?'<span class="bd k">세팅 완료</span>':'')+(m.upd&&Date.now()-m.upd<864e5?'<span class="bd a">오늘 수정</span>':'');
-    h+=`<div class="pc-mr"><button type="button" class="pc-mr-m" data-a="pcModEdit" data-id="${id}">${modIco(m,tm)}<span class="pc-mr-t"><b>${esc(m.name||kn(m.kind))}</b><small>${esc(kn(m.kind))}${m.code?' · '+esc(m.code):''}</small>${bds?`<span class="bds">${bds}</span>`:''}</span></button>${S.ro?'':`<span class="pc-mr-r"><button type="button" class="pc-ib" data-a="pcModMove" data-id="${id}" data-d="-1" aria-label="위로"${i?'':' disabled'}>${PC_I.au}</button><button type="button" class="pc-ib" data-a="pcModMove" data-id="${id}" data-d="1" aria-label="아래로"${i<ms.length-1?'':' disabled'}>${PC_I.ad}</button></span>`}</div>`;
+    h+=`<div class="pc-mr"><div class="pc-mr-m">${modIco(m,tm)}<span class="pc-mr-t"><b>${esc((tm&&nm.startsWith(tm)?nm.slice(tm.length).trim():'')||nm)}</b>${sub?`<small>${esc(sub)}</small>`:''}${bds?`<span class="bds">${bds}</span>`:''}</span></div>${ed?`<span class="pc-mr-r"><button type="button" class="pc-ib" data-a="pcModMove" data-id="${id}" data-d="-1" aria-label="위로"${i?'':' disabled'}>${PC_I.au}</button><button type="button" class="pc-ib" data-a="pcModMove" data-id="${id}" data-d="1" aria-label="아래로"${i<ms.length-1?'':' disabled'}>${PC_I.ad}</button>${edPen('pcModEdit',m.id,m.name)}</span>`:''}</div>`;
     as.filter(a=>a.after===m.id).forEach(a=>{h+=askRow(a)})});
   as.filter(a=>!ms.find(m=>m.id===a.after)).forEach(a=>{h+=askRow(a)});
   return h}
-function pc_modsHTML(){const ms=sortedMods();
-  return `<div class="pc-grid"><div class="pc-left">${pc_phoneHTML(true)}</div><section class="pc-right" id="pcPanel" aria-label="모듈 구성"><div class="pc-ph"><div class="pc-ph1"><h2>모듈<span>${ms.length}</span></h2>${S.ro?'':`<button type="button" class="pc-cta p" data-a="pcModEdit">${IC.plus}모듈 추가</button>`}</div></div><div class="pc-list pc-ml" data-sk="mods">${S.got.mods?(pc_modRows(ms)||'<div class="pc-empty"><p>모듈을 추가해 주세요</p></div>'):'<p class="empty sm">불러오는 중이에요</p>'}</div></section></div>`}
+/* 넓은 화면에서는 폰 화면(초안 ↔ 모듈로 만든 화면)을 여기서 바꿈 */
+function pc_mPanel(){const ms=sortedMods(),ed=edOn('mods'),d=PC_W.matches&&S.draft&&S.draft.html,md0=pc_mode()==='mods',ak=S.asks.filter(a=>a.st==='검토').length,none=S.got.mods&&!ms.length;
+  return `<div class="pc-ph"><div class="pc-ph1"><h2>모듈 구성<span>${ms.length}</span>${ak?`<em class="rb-n">${ak}</em>`:''}</h2><span class="pc-sp"></span>${!ed&&(d||(PC_W.matches&&md0))?`<button type="button" class="th-ab" data-a="pcMode" data-m="${md0?'fb':'mods'}">${md0?'초안 · 피드백 보기':'모듈 화면 보기'}</button>`:''}${ed||(none&&!S.ro)?`<button type="button" class="pc-cta p" data-a="pcModEdit">${IC.plus}모듈 추가</button>`:''}${ed||!none?edBtn('mods'):''}</div></div><div class="pc-list pc-ml${ed?' one':''}" data-sk="mods">${S.got.mods?(pc_modRows(ms,ed)||'<div class="pc-empty"><p>모듈을 추가해 주세요</p></div>'):'<p class="empty sm">불러오는 중이에요</p>'}</div>`}
+function pc_modsHTML(){return `<div class="pc-grid md"><div class="pc-left">${pc_phoneHTML(true)}</div><section class="pc-right" id="pcPanel" aria-label="모듈 구성">${pc_mPanel()}</section></div>`}
 
 /* ───────── 화면 등록 ───────── */
-VIEWS['plan-camp']=()=>{pc_visit();const mods=pc_mode()==='mods',ph=mods?'':pc_panelHTML();
-  return head('캠페인 기획',pc_headR())+`<div class="pc-wrap" data-lay="${esc(pc_lay())}">${mods?pc_modsHTML():`<div class="pc-grid"><div class="pc-left">${pc_phoneHTML(false)}</div><section class="pc-right" id="pcPanel" aria-label="피드백" data-pcg="${pc_hash(ph)}">${ph}</section></div>`}</div>`};
+VIEWS['plan-camp']=()=>{pc_visit();const mods=pc_mode()==='mods',ph=mods?'':pc_panelHTML(),w3=pc_w3(),mh=w3?pc_mPanel():'';
+  return head('캠페인 기획',pc_headR())+`<div class="pc-wrap" data-lay="${esc(pc_lay())}">${mods?pc_modsHTML():`<div class="pc-grid${w3?' w3':''}"><div class="pc-left">${pc_phoneHTML(false)}</div><section class="pc-right" id="pcPanel" aria-label="피드백" data-pcg="${pc_hash(ph)}">${ph}</section>${w3?`<section class="pc-right" id="pcMods" aria-label="모듈 구성" data-pcg="${pc_hash(mh)}">${mh}</section>`:''}</div>`}</div>`};
 AFTER['plan-camp']=()=>{const u=pc_ui();
   if(pc_mode()==='mods'){const slot=$('#pcPv');if(slot&&C()){const pv=pc_pvPane();slot.appendChild(pv);pv.scrollTop=u.pc_mvy||0;const sr=pv.firstChild&&pv.firstChild.shadowRoot;if(sr)ph_index(sr,pv)}}
   else{pc_pvStop();const fr=$('#pcFrame');if(fr)pc_load(fr,false)}
@@ -349,10 +349,11 @@ function pc_patch(){pc_visit();
   const hd=$('#app > header.lt');if(hd){const h=head('캠페인 기획',pc_headR()),g=pc_hash(h);if(hd.dataset.pcg!==g){hd.outerHTML=h;const n=$('#app > header.lt');if(n)n.dataset.pcg=g}}
   const cap=$('#pcCap');if(cap){const h=pc_capHTML(false),g=pc_hash(h);if(cap.dataset.pcg!==g){cap.innerHTML=h;cap.dataset.pcg=g}}
   const fr=$('#pcFrame');if(fr&&fr.dataset.k!==pc_src().k)pc_reload(fr);
-  pc_cmSync();pc_panelPatch();pc_pins();pc_focus()}
+  pc_cmSync();pc_panelPatch();pc_modsPatch();pc_pins();pc_focus()}
+function pc_modsPatch(){const p=$('#pcMods');if(!p)return;const h=pc_mPanel(),g=pc_hash(h);if(p.dataset.pcg===g)return;const y=p.querySelector('.pc-list').scrollTop;p.innerHTML=h;p.dataset.pcg=g;p.querySelector('.pc-list').scrollTop=y}
 function pc_panelPatch(top){const p=$('#pcPanel');if(!p||pc_mode()!=='fb')return;const h=pc_panelHTML(),g=pc_hash(h);if(!top&&p.dataset.pcg===g)return;
   const l=p.querySelector('.pc-list'),y=l?l.scrollTop:0;p.innerHTML=h;p.dataset.pcg=g;const l2=p.querySelector('.pc-list');if(l2)l2.scrollTop=top?0:y;pc_listFix(false)}
-function pc_listFix(restore){const l=$('#pcPanel .pc-list');if(restore&&l&&l.dataset.sk)l.scrollTop=S.ui['pc_sk_'+l.dataset.sk]||0;document.querySelectorAll('#pcPanel [data-pc-rep]').forEach(pc_grow)}
+function pc_listFix(restore){if(restore)document.querySelectorAll('.pc-right .pc-list[data-sk]').forEach(l=>{l.scrollTop=S.ui['pc_sk_'+l.dataset.sk]||0});document.querySelectorAll('#pcPanel [data-pc-rep]').forEach(pc_grow)}
 function pc_focus(){const u=pc_ui(),f=(id,k)=>{if(!u[k])return;u[k]=false;const t=$(id);if(t){t.focus();const n=t.value.length;try{t.setSelectionRange(n,n)}catch(e){}}};f('#pcCmpT','pc_focus');f('#pcEditT','pc_efocus')}
 const pc_grow=t=>{t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'};
 
@@ -473,7 +474,7 @@ async function pc_send(){const u=pc_ui(),f=$('#pcCmp');if(!f||u.pc_busy||S.ro)re
   const doc={camp:S.cid,topic:'_fb',text,pr,team:w.team,name:w.name,uid:S.uid||'',adm:!!w.adm,st:'open',re:[],at:Date.now()};
   if(!n.nopin)doc.pin={x:n.x,y:n.y,w:n.w,snip:n.snip||'',src:n.src,at:n.at||0,box:n.box||null};
   u.pc_busy=true;const ok=await W.set('talk/'+id,doc);u.pc_busy=false;if(!ok)return;
-  u.pc_new=null;u.pc_cmp={text:'',pr:'want',team:'',name:''};u.pc_cm=false;u.pc_sel=id;
+  u.pc_new=null;u.pc_cmp={text:'',pr:'want',team:'',name:''};u.pc_cm=false;u.pc_sel=id;if(u.pc_f!=='all'&&u.pc_f!==pr)u.pc_f='all';
   pc_blurPanel();pc_cmSync();toast('의견을 남겼어요');sched()}
 async function pc_reply(id){const u=pc_ui(),t=S.talk.find(x=>x.id===id);if(!t||S.ro||u.pc_busy||!(A()||isMine(t)))return;
   const ta=document.querySelector('[data-pc-rep="'+CSS.escape(id)+'"]'),text=String(ta?ta.value:u.pc_rt[id]||'').trim();if(!text){if(ta)ta.focus();return}
@@ -505,10 +506,10 @@ function pc_pvPane(){if(!pc_PV){pc_PV=document.createElement('div');pc_PV.classN
   return pc_PV}
 /* 모듈 구성을 떠나면 미리보기 시계(1초 타이머)를 멈춤 · 돌아오면 다시 만듦 */
 function pc_pvStop(){if(pc_PVstop){try{pc_PVstop()}catch(e){}pc_PVstop=null}pc_PVsig=''}
-function pc_pvTo(id){if(!pc_PV||!pc_PV.isConnected)return;const hs=pc_PV.firstChild,sr=hs&&hs.shadowRoot,mk=sr&&sr.querySelector('[data-m="'+CSS.escape(id)+'"]');if(mk)pc_PV.scrollTo({top:mk.getBoundingClientRect().top-pc_PV.getBoundingClientRect().top+pc_PV.scrollTop-56,behavior:'smooth'})}
+function pc_pvTo(id){if(!pc_PV||!pc_PV.isConnected)return;const hs=pc_PV.firstChild,sr=hs&&hs.shadowRoot,mk=sr&&sr.querySelector('[data-m="'+CSS.escape(id)+'"]');if(!mk)return;const b=pc_PV.getBoundingClientRect();pc_PV.scrollTo({top:(mk.getBoundingClientRect().top-b.top)/(b.height/pc_PV.offsetHeight||1)+pc_PV.scrollTop-56,behavior:'smooth'})}
 function pc_propsGrp(kind,p){const ps=PROPS[kind]||[];return ps.length?ps.map(([k,l,t])=>t==='ta'||t==='lines'?fta('p_'+k,l,Array.isArray(p[k])?p[k].join('\n'):p[k]||'',t==='lines'?'tall':''):fi('p_'+k,l,p[k]||'')).join(''):'<div class="row2"><span style="color:var(--ink2);font-size:13px">이 유형은 세부 문구가 없어요</span></div>'}
 /* 모듈 추가 · 편집 (기존 모듈 문서 형식 그대로) */
-function pc_modSheet(m){if(!A())return;const isN=!m;m=m||{kind:'tabs',head:{type:'sub'},tabs:[],min:20,max:40,brandMax:3,props:{}};const h=m.head||{},p=m.props||{},ms=sortedMods();
+function pc_modSheet(m){if(!A()||S.ro)return;const isN=!m;m=m||{kind:'tabs',head:{type:'sub'},tabs:[],min:20,max:40,brandMax:3,props:{}};const h=m.head||{},p=m.props||{},ms=sortedMods();
   const tabsTxt=(m.tabs||[]).map(t=>[t.n,t.hint||'',t.note||''].join(' | ').replace(/( \| )+$/,'')).join('\n'),where=x=>[(x.head||{}).time,x.name].filter(Boolean).join(' ');
   let html=grp(fi('name','이름',m.name)+fse('kind','모듈 유형',m.kind,Object.entries(KINDS).map(([k,v])=>[k,v.n]))+fi('code','모듈 코드',m.code)+(isN?fse('after','넣을 위치 (이 모듈 뒤)',(ms[ms.length-2]||{}).id||'',ms.map(x=>[x.id,where(x)])):''));
   html+=grp(fse('htype','제목 유형',h.type||'none',HEADS)+fi('htime','구분 (시간 등)',h.time)+fi('hlabel','영문 라벨',h.label)+fi('hem','오른쪽 배지',h.em)+fsw('hhot','빨간 띠',h.hot)+fta('htitle','제목',h.title)+fta('hdesc','설명 · *강조*는 빨간 글씨',h.desc)+fi('hwk','주말 문구',h.wk),'제목 영역');
@@ -555,7 +556,7 @@ Object.assign(ACT,{
   pcDl:el=>{const c=C();if(!c)return;if(!(el&&el.dataset&&el.dataset.gen)&&S.draft&&S.draft.html){save(S.draft.name||fname(c,'초안'),S.draft.html);return}save(fname(c,'캠페인'),cpDoc(c,S.mods,S.rows,S.samp))},
   pcDraftDel:async()=>{const c=C();if(!c||!A()||S.ro||!S.draft)return;if(!(await ask('초안을 내릴까요?','모듈 구성 화면이 대신 보여요.','내리기',1)))return;if(await W.del('samp/'+c.id+'__html'))toast('초안을 내렸어요')},
   /* 투데이 → 캠페인 기획 (그 의견을 골라서 열기) */
-  pcGo:el=>{const u=pc_ui(),id=el.dataset.id;u.pc_mode='fb';if(u.pc_vc!==S.cid){if(u.pc_vc)pc_campReset(u);u.pc_vc=S.cid}
+  pcGo:el=>{const u=pc_ui(),id=el.dataset.id;u.pc_mode=el.dataset.m==='mods'&&!PC_W.matches?'mods':'fb';if(u.pc_vc!==S.cid){if(u.pc_vc)pc_campReset(u);u.pc_vc=S.cid}
     if(id){const t=S.talk.find(x=>x.id===id);u.pc_sel=id;u.pc_jump=id;if(t&&!pc_visOk(t)){u.pc_f='all';if(t.st==='done')u.pc_done=true}if(t&&MDV()&&isMine(t))pc_seeMd(id)}
     if(el.dataset.cm&&!S.ro)u.pc_cm=true;go('plan-camp')},
   pcModEdit:el=>{if(!A())return;const id=el&&el.dataset?el.dataset.id:'',m=id?S.mods.find(x=>x.id===id):null;if(m)pc_pvTo(m.id);pc_modSheet(m)},
@@ -594,10 +595,11 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if((OLD
 
 /* ───────── 투데이 위젯 · 배지 ───────── */
 /* 관리자 · 담당자: 새 피드백 (필수 반영 먼저, 최신순) */
-function fbTodayHTML(){const all=pc_all(),open=all.filter(t=>t.st!=='done'),seen=pc_seenTs(),nos=pc_nos();
-  let h=sh('새 피드백',`<span class="pc-cnt${open.length?'':' z'}">${open.length}</span>`,1);
+function fbTodayHTML(){const all=pc_all(),ak=S.asks.filter(a=>a.st==='검토'),open=all.filter(t=>t.st!=='done'),seen=pc_seenTs(),nos=pc_nos();
+  let h=sh('새 피드백','',1);
   if(!S.got.talk)return h+'<p class="note">불러오는 중이에요</p>';
-  if(!open.length)return h+'<p class="note">새 피드백이 없어요</p>';
+  if(!open.length&&!ak.length)return h+'<p class="note">새 피드백이 없어요</p>';
+  h+=ak.map(a=>`<button type="button" class="pc-ti" data-a="pcGo" data-m="mods"><span class="pc-ti-h"><span class="pc-tag a">모듈 제안</span><time>${esc(tAgo(a.at))}</time></span><span class="pc-ti-t">${esc(a.title||'')}</span><small>${esc(pc_who(a))}</small></button>`).join('');
   const xs=open.slice().sort((a,b)=>((pc_prk(a)==='must'?0:1)-(pc_prk(b)==='must'?0:1))||((b.at||0)-(a.at||0)));
   h+=xs.slice(0,5).map(t=>{const k=pc_prk(t),c=PC_C[k],rn=(t.re||[]).length,nw=pc_newS(t,seen);
     return `<button type="button" class="pc-ti" data-a="pcGo" data-id="${esc(t.id)}"><span class="pc-ti-h"><span class="pc-no ${c}">${nos[t.id]}</span><span class="pc-pr ${c}">${PC_PR[k]}</span>${nw?`<span class="pc-new">${nw}</span>`:''}${t.pin&&t.pin.snip?`<span class="pc-ti-s">${esc(t.pin.snip)}</span>`:''}<time>${esc(tAgo(t.at))}</time></span><span class="pc-ti-t">${esc(t.text)}</span><small>${esc(pc_who(t))}${rn?' · 답글 '+rn:''}</small></button>`}).join('');
@@ -611,7 +613,7 @@ function fbMineHTML(){const ok=!!C()&&routeOK('plan-camp'),nos=pc_nos(),sm=pc_sm
     return `<${tag} class="pc-ti"${ok?` type="button" data-a="pcGo" data-id="${esc(t.id)}"`:''}><span class="pc-ti-h"><span class="pc-no ${c}">${nos[t.id]}</span><span class="pc-pr ${c}">${PC_PR[k]}</span>${nw?'<span class="pc-new">답변 도착</span>':t.st==='done'?'<span class="pc-tag">해결됨</span>':''}<time>${esc(tAgo(t.at))}</time></span><span class="pc-ti-t">${esc(t.text)}</span>${last?`<span class="pc-ti-re${nw?' new':''}"><b>${esc(pc_who(last))}</b> · ${esc(tAgo(last.at))}<span>${esc(last.text)}</span></span>`:t.st==='done'?'':'<small>답변 대기</small>'}</${tag}>`}).join('');
   if(mine.length>5&&ok)h+=`<button type="button" class="pc-more" data-a="pcGo">${mine.length-5}건 더 보기</button>`;
   return h}
-/* 사이드바 '캠페인 기획' 배지: 관리자 · 담당자 = 마지막으로 본 뒤 들어온 열린 의견 · MD 새 답글 / MD = 안 읽은 답변이 있는 내 의견 */
+/* 챙길 피드백 수 (메뉴 · 투데이의 빨간 숫자): 관리자 · 담당자 = 해결 전 의견 + 검토할 모듈 제안 / MD = 안 읽은 답변이 있는 내 의견 */
+const fbTodo=()=>A()?(S.got.talk?pc_all().filter(t=>t.st!=='done').length:0)+S.asks.filter(a=>a.st==='검토').length:fbUnseen();
 function fbUnseen(){if(!C()||!S.got.talk)return 0;const all=pc_all();
-  if(A()){if(S.route==='plan-camp'&&pc_mode()==='fb')return 0;const ts=pc_seenTs();return all.filter(t=>t.st!=='done'&&pc_newS(t,ts)).length}
   const sm=pc_smd();return all.filter(t=>isMine(t)&&pc_lastAdm(t)>(sm[t.id]||0)).length}

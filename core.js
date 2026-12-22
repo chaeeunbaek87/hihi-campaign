@@ -76,6 +76,7 @@ const IC={today:sv('<path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/>'),
   back:'<svg viewBox="0 0 13 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2 2.5 10.5 11 19"/></svg>',
   cal:sv('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>'),ref:sv('<rect x="4.5" y="4.5" width="6" height="6" rx="1.2"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.2"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.2"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.2"/>'),doc:sv('<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/>'),gift:sv('<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3.5 9h17M12 9v11M12 9c-2-4.5-6.5-4.2-6-1.6.3 1.6 6 1.6 6 1.6zm0 0c2-4.5 6.5-4.2 6-1.6-.3 1.6-6 1.6-6 1.6z"/>'),live:sv('<rect x="3.5" y="6" width="13" height="12" rx="2"/><path d="M16.5 10.5l4-2.5v8l-4-2.5"/>'),star:sv('<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>'),me:sv('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>'),
   gem:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c.7 5.2 4.3 8.8 9.5 9.5-5.2.7-8.8 4.3-9.5 9.5-.7-5.2-4.3-8.8-9.5-9.5 5.2-.7 8.8-4.3 9.5-9.5z"/></svg>',
+  pen:sv('<path d="M4.5 19.5l1-4.2L16 4.8a1.8 1.8 0 0 1 2.6 0l.6.6a1.8 1.8 0 0 1 0 2.6L8.7 18.5z"/><path d="M14 6.8l3.2 3.2"/>',1.8),
   chev:'<svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5"/></svg>'};
 
 /* ───────── 상태 · 기본 도구 ───────── */
@@ -127,7 +128,9 @@ const isLate=()=>{const n=dd(((C()||{}).due||{}).md2);return n!=null&&n<0};
 const fLabel=(k,key)=>key==='tab'?'탭':((FIELDS[k]||FP).find(x=>x[0]===key)||[0,key])[1];
 const seenMap=()=>LS.get('seen',{});
 const isNew=r=>A()&&(r.edUid||r.uid)!==S.uid&&(r.src!=='xlsx'||!!(r.chg&&r.chg.length))&&(r.upd||r.at||0)>(seenMap()[r.mod]||0);
-const unseen=()=>A()?S.rows.filter(isNew).length:0;
+/* 메뉴마다 확인 안 한 항목 수 (그 화면에서 확인할 수 있는 모듈만 · 삭제된 모듈의 항목은 세지 않음) */
+const nwIds=k=>k==='collect-products'?co_mods().map(m=>m.id):k==='collect-benefit'?['_benefit']:k==='collect-event'?['_event']:k==='collect-live'?(l=>l.length?l:['_live'])(S.mods.filter(m=>m.kind==='live').map(m=>m.id)):[];
+const unseen=k=>{if(!A())return 0;const ids=nwIds(k);return S.rows.filter(r=>ids.includes(r.mod)&&isNew(r)).length};
 const fullFolder=m=>{const b=((C()||{}).folder||'').replace(/\\+$/,'');return m.folder?(b?b+'\\':'')+m.folder:b};
 /* 구분 (취합 표 맨 앞 칸) · 직접 적은 값(sec)이 먼저, 없으면 화면의 시간대 · 시간이 없는 기획전은 구역 이름 */
 const modInh=ms=>{let t='';const o={};ms.forEach(x=>{const h=x.head||{};if(h.time)t=h.time;else if(h.type==='chapter'&&h.label)t=h.label;o[x.id]=t});return o};
@@ -136,7 +139,7 @@ const modTime=m=>modSecs()[m.id]||'';
 const KI={kv:'KV',benefit:'혜택',event:'이벤트',eventline:'이벤트',outro:'끝'};
 /* 아이콘 네모에는 시간(06:00)만 · 시간이 아니면 앞 세 글자만 (네모 밖으로 넘치지 않게) · 전체는 마우스를 올리면 보임 */
 const modIcoTx=tm=>{const t=String(tm||'').trim();return (t.match(/\d{1,2}:\d{2}/)||[])[0]||[...t].slice(0,3).join('')||'추가'};
-const modIco=(m,tm)=>KI[m.kind]?`<span class="ic l">${KI[m.kind]}</span>`:`<span class="ic${(m.head||{}).type==='chapter'?'':' l'}"${tm?` title="${esc(tm)}"`:''}>${esc(modIcoTx(tm))}</span>`;
+const modIco=(m,tm)=>KI[m.kind]?`<span class="ic l">${KI[m.kind]}</span>`:`<span class="ic l"${tm?` title="${esc(tm)}"`:''}>${esc(modIcoTx(tm))}</span>`;
 const topicName=k=>k==='_notice'?'공지':k==='_benefit'?'혜택':k==='_event'?'이벤트':k==='_fb'?'피드백':(modById(k)||{}).name||'모듈';
 /* 콘텐츠 ID → 더현대Hi 미리보기 주소 (오픈일 0시 기준) */
 const cidUrl=(cid,open)=>{const k=String(cid||'').trim();if(!/^\d+$/.test(k))return '';const d=String(open||'').replace(/-/g,'');return 'https://hi.thehyundai.com/contents/'+k+(d.length===8?'?preview=true&baseDate='+d+'000000':'')};
@@ -224,6 +227,28 @@ function sanitize(html){const t=document.createElement('template');t.innerHTML=S
   fix(t.content);return t.innerHTML.trim()}
 const htmlText=h=>{const d=document.createElement('div');d.innerHTML=sanitize(h).replace(/<\/(p|div|li|tr|h\d)>/gi,'$&\n').replace(/<br\s*\/?>/gi,'\n').replace(/<\/t[dh]>/gi,'\t');return (d.textContent||'').replace(/\t\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()};
 
+/* ───────── 수정 버튼 ─────────
+   처음에는 모두 보기 상태 · 연필(수정)을 눌러야 그 칸만 고칠 수 있음 · 한 번에 한 곳만
+   edOn(k): 지금 k를 고치는 중인지 / edBtn(k): 수정 ↔ 완료 버튼 / edPen(동작, id): 줄마다 붙는 연필
+   edEnd(): 기다리던 저장을 모두 보내고 보기 상태로 (저장 안 된 게 남으면 그대로 고치는 중) · ED_END에 화면별 마무리를 등록 */
+const ED_END=[];
+const edOn=k=>!S.ro&&S.ui.ed===k;
+const edBtn=(k,t)=>S.ro?'':edOn(k)?`<button type="button" class="ed-b on" data-a="edTg" data-k="${esc(k)}">${IC.check}완료</button>`:`<button type="button" class="ed-b" data-a="edTg" data-k="${esc(k)}">${IC.pen}${t||'수정'}</button>`;
+const edPen=(a,id,n)=>S.ro?'':`<button type="button" class="ed-i" data-a="${a}" data-id="${esc(id)}" aria-label="${esc(n||'')} 수정" title="수정">${IC.pen}</button>`;
+async function edEnd(){const a=document.activeElement;if(a&&a!==document.body&&a.closest&&a.closest('#app'))a.blur();
+  if(typeof th_fn==='object')Object.keys(th_fn).forEach(th_now);
+  /* 글 저장이 끝날 때까지 기다림 · 실패하면 닫지 않고 쓰던 글을 그대로 둠 (연결이 끊기면 6초까지만) */
+  document.querySelectorAll('#app .rte.dirty').forEach(rteFlush);const rs=await Promise.race([Promise.all([...WP]),sleep(6000).then(()=>[])]);
+  if(rs.includes(false)||document.querySelector('#app .rte.dirty')){const ed=document.querySelector('#app .rte-ed[contenteditable="true"]');if(ed){ed.closest('.rte').classList.add('dirty');ed.focus()}return false}
+  for(const f of ED_END)if((await f())===false)return false;
+  S.ui.ed='';return true}
+
+/* 글을 쓰다가 버튼 · 메뉴를 누를 때 커서가 먼저 빠져 화면이 다시 그려지면 클릭이 사라지므로 막고, 클릭 직전에 커서를 뺌
+   (완료 · 수정은 edEnd, 표 저장은 co_save에서 직접 처리) */
+const CLK='[data-a],#sdNav a,#tb a,#app .seg a';
+document.addEventListener('mousedown',e=>{const t=e.target;if(!t.closest)return;if(t.closest('.ed-b')){e.preventDefault();return}if(editing()&&!t.closest('input,textarea,select,[contenteditable="true"]')&&t.closest(CLK))e.preventDefault()});
+document.addEventListener('click',e=>{if(!editing())return;const b=e.target.closest&&!e.target.closest('input,textarea,select,[contenteditable="true"]')&&e.target.closest(CLK);if(b&&!/^(coSave|edTg|coEd)$/.test(b.dataset.a||''))document.activeElement.blur()},true);
+
 const rteSave={};
 function rteStatus(box,t){const s=box&&box.querySelector('.rte-st');if(s)s.textContent=t}
 async function rteFlush(box){if(!box)return;const key=box.dataset.rte,ed=box.querySelector('.rte-ed');clearTimeout(rteSave[key]);delete rteSave[key];
@@ -262,12 +287,13 @@ document.addEventListener('keydown',e=>{const ed=e.target.closest&&e.target.clos
 window.addEventListener('beforeunload',e=>{if(document.querySelector('.rte.dirty')){document.querySelectorAll('.rte.dirty').forEach(rteFlush);e.preventDefault();e.returnValue=''}});
 
 /* ───────── 시트 · 알림 ─────────
-   sheet({t, html, ok, onOk(form, vals), onOpen(body), onClose, wide, cls:'x', ios})
+   sheet({t, html, ok, onOk(form, vals), onOpen(body), onClose, wide, cls:'x', ios, edit})
+   edit: 보기 팝업 · 오른쪽 위 연필을 누르면 수정 팝업을 여는 함수
    ios:true → 좌상단 닫기(X) · 우상단 저장(✓) 동그라미 버튼 (iOS 일정 등록 팝업 형태) */
 let SH=null;
 function sheet(o){SH=o;$('#shT').textContent=o.t;[$('#shOk'),$('#shOk2')].forEach(ok=>{ok.hidden=!o.ok;ok.textContent=o.ok||'';ok.disabled=false});
   const sc=$('.sh-c');sc.classList.toggle('w',!!o.wide);sc.classList.toggle('x',o.cls==='x');sc.classList.toggle('ios',!!o.ios);
-  $('#shX').hidden=!o.ios;$('#shV').hidden=!o.ios||!o.ok;
+  $('#shX').hidden=!o.ios;const V=$('#shV'),pen=!!o.edit;V.hidden=!o.ios||!(o.ok||pen);V.classList.toggle('pen',pen);V.innerHTML=pen?IC.pen:IC.check;V.setAttribute('aria-label',pen?'수정':'저장');V.title=pen?'수정':'저장';
   $('#shB').innerHTML=`<form id="shF" autocomplete="off" novalidate>${o.html}</form>`;$('#shB').scrollTop=0;
   $('#sheet').hidden=false;document.body.style.overflow='hidden';if(o.onOpen)o.onOpen($('#shB'));
   setTimeout(()=>{const f=$('#shB [autofocus]');if(f)f.focus()},60)}
@@ -285,13 +311,15 @@ const fname=(c,suf)=>{const d=new Date(),o=pd(c.open);return String(c.name||'기
 async function wr(fn){try{await fn();return true}catch(e){const c=e&&e.code;if(c==='unavailable'){await sleep(400+Math.random()*500);try{await fn();return true}catch(e2){}}
   toast(c==='invalid_argument'?'저장할 권한이 없어요. 새로고침 후에도 같으면 담당자에게 알려 주세요':c==='quota_exceeded'?'저장 공간이 가득 찼어요. 지난 항목을 정리해 주세요':'저장하지 못했어요. 잠시 후 다시 시도해 주세요');
   if(c==='invalid_argument'&&!STAFF()){S.ro=true;sched()}return false}}
-const W={set:(p,d)=>wr(()=>S.db.doc(p).set(clean(d))),upd:(p,d)=>wr(()=>S.db.doc(p).update(clean(d))),del:p=>wr(()=>S.db.doc(p).delete())};
+/* 지금 진행 중인 저장 (완료를 누르면 모두 끝난 뒤 닫힘) */
+const WP=new Set(),trk=p=>{WP.add(p);p.finally(()=>WP.delete(p));return p};
+const W={set:(p,d)=>trk(wr(()=>S.db.doc(p).set(clean(d)))),upd:(p,d)=>trk(wr(()=>S.db.doc(p).update(clean(d)))),del:p=>trk(wr(()=>S.db.doc(p).delete()))};
 const strip=o=>{const d={...o};delete d.id;return d};
 
 /* ───────── 공통 시트 ───────── */
 /* 작성자 정보 (MD) · 팀은 칩으로 바로 선택, 기타일 때만 직접 입력 */
 function meSheet(next,key){const k=key||MEK(),me=(m=>m&&m.team&&m.name?m:null)(LS.get(k,null))||{};
-  sheet({t:'작성자 정보',ok:'저장',ios:true,html:`<p class="gt">팀</p>${chips('team',TEAMS,me.team||'',{other:true,ph:'팀 이름'})}<p class="gt">이름</p><div class="grp">${fi('name','이름',me.name||'','text','이름')}</div>`,
+  sheet({t:'작성자 정보',ok:'저장',ios:true,html:`<p class="gt">팀</p>${chips('team',TEAMS,me.team||'',{other:true,ph:'팀 이름'})}<div class="grp" style="margin-top:16px">${fi('name','이름',me.name||'')}</div>`,
     onOk:(f,v)=>{const team=chipVal(v,'team');if(!team||!v.name){toast('팀과 이름을 적어 주세요');return false}LS.set(k,{team,name:v.name});
       /* 담당자 링크로 들어온 사람은 관리자의 '링크 공유' 명단에도 이름이 보이게 */
       if(k==='meStaff'&&S.role==='manager'&&S.db&&S.uid)S.db.doc('staff/'+S.uid).update({name:v.name,team}).catch(()=>{});
@@ -365,7 +393,8 @@ function dueInfo(c){const d=c.due||{},n1=dd(d.md1),n2=dd(d.md2);
   if(c.lock)return {t:'취합이 마감됐어요',s:'고칠 내용은 모듈의 문의 · 소통에 남겨 주세요.',r:1};
   if(n1!=null&&n1>=0)return {t:'1차 취합 마감 '+md(d.md1),s:'최종 마감 '+md(d.md2),n:n1,r:n1<=2};
   if(n2!=null&&n2>=0)return {t:'최종 취합 마감 '+md(d.md2),s:'이미지 · 영상, 추가 기획전, 리워드 조건까지 확인해 주세요.',n:n2,r:n2<=2};
-  return {t:'취합 기한이 지났어요',s:'지금 작성하거나 고친 항목은 마감 후 항목으로 표시돼요.',r:1}}
+  if(n2==null)return {t:'취합 기한 미정',s:''};
+  return {t:'최종 취합 기한 '+md(d.md2),s:'지금 작성하거나 고친 항목은 마감 후 항목으로 표시돼요.',r:1}}
 const emptyCamp=t=>lt(t,dateEy())+(ADM()?`<div class="box"><h3>기획전이 없어요</h3><p>오픈일을 정하면 진행 단계가 캘린더에 자동으로 잡혀요.</p></div><div class="acts"><button type="button" class="btn" data-a="campNew">새 기획전 만들기</button></div>`:'<p class="empty">진행 중인 기획전이 없어요</p>');
 
 /* ───────── 렌더 ─────────
@@ -380,12 +409,21 @@ function fixRoute(){let r=OLDR[S.route]||S.route;if(S.boot){S.route=ROUTES.inclu
   if(r==='search'&&!S.q)r='';
   if(!ROUTES.includes(r)||!routeOK(r)){r=routeOK('today')?'today':(NAV.find(navOK)||{k:'today'}).k}
   S.route=r}
-function renderSide(){const c=C(),un=unseen(),nf=typeof fbUnseen==='function'?fbUnseen():0;
+/* 메뉴 옆 빨간 숫자 · 챙길 일이 있는 화면은 모두 표시
+   투데이 = 기한 / 캠페인 기획 = 해결 전 피드백 · 제안 (MD는 안 읽은 답변) / 상품 = 확인 안 한 항목 + 1차 마감이 된 채울 모듈 / 혜택 · 라이브 · 이벤트 = 확인 안 한 항목 / 편성 = 신청 기한이 된 구좌 */
+function todoOf(k){if(!C())return 0;
+  if(k==='today')return A()?lateList(C()).n:0;
+  if(k==='plan-camp')return fbTodo();
+  if(k==='collect-products')return unseen(k)+(A()?lateList(C()).short.length:0);
+  if(/^collect-(benefit|live|event)$/.test(k))return unseen(k);
+  if(k==='slots')return A()?sl_due().length:0;
+  return 0}
+const todoN=n=>n?`<em>${n>99?'99+':n}</em>`:'';
+function renderSide(){const c=C();
   $('#sdCamp').textContent=c?c.name:'기획전';$('#sdPer').textContent=c?md(c.open)+' - '+md(c.close):'';
   let g='';const items=[];NAV.forEach(x=>{if(x.g){g=x.g;return}if(!navOK(x))return;items.push([g,x])});
   let last='';$('#sdNav').innerHTML=items.map(([gg,x])=>{let s='';if(gg!==last){last=gg;if(gg)s+=`<p class="sd-g">${gg}</p>`}
-    const badge=x.k==='collect-products'&&un?un:x.k==='plan-camp'&&nf?nf:0,hid=ADM()&&!visOn(x.k)&&!x.md;
-    return s+`<a href="#${x.k}" class="sd-i${S.route===x.k?' on':''}"${S.route===x.k?' aria-current="page"':''}>${IC[x.ic]||''}<span>${x.t}</span>${hid?`<i class="sd-h" title="MD 비공개">${IC.eyeOff}</i>`:''}${badge?`<em>${badge>99?'99+':badge}</em>`:''}</a>`}).join('');
+    return s+`<a href="#${x.k}" class="sd-i${S.route===x.k?' on':''}"${S.route===x.k?' aria-current="page"':''}>${IC[x.ic]||''}<span>${x.t}</span>${todoN(todoOf(x.k))}</a>`}).join('');
   const me=ME();let f='';
   if(MDV()&&!STAFF())f+=`<button type="button" data-a="me"><span class="sd-av">${esc(me?me.name.slice(-2):'나')}</span><span>${me?`<b>${esc(me.name)}</b><br>${esc(me.team)}`:'작성자 정보 입력'}</span></button>`;
   if(S.role==='admin')f+=`<button type="button" data-a="links"><span class="sd-av g">${IC.link}</span><span><b>링크 공유</b><br><small>MD · 담당자</small></span></button>`;
@@ -399,10 +437,10 @@ function renderSide(){const c=C(),un=unseen(),nf=typeof fbUnseen==='function'?fb
   $('#sdFoot').innerHTML=f}
 function renderTabbar(){const tl=['today','plan-camp','collect-products','slots'].filter(routeOK),TT={today:'투데이','plan-camp':'기획','collect-products':'취합',slots:'편성'},ICK={today:'today','plan-camp':'plan','collect-products':'collect',slots:'slots'};
   const grpOf=r=>r.split('-')[0];
-  $('#tb').innerHTML=tl.map(t=>`<a href="#${t}" class="${grpOf(S.route)===grpOf(t)?'on':''}">${IC[ICK[t]]}${TT[t]}</a>`).join('')}
+  $('#tb').innerHTML=tl.map(t=>`<a href="#${t}" class="${grpOf(S.route)===grpOf(t)?'on':''}">${IC[ICK[t]]}${TT[t]}${(n=>n?`<i>${n>99?'99+':n}</i>`:'')(t==='collect-products'?['products','benefit','live','event'].reduce((a,k)=>a+todoOf('collect-'+k),0):todoOf(t))}</a>`).join('')}
 /* 모바일에서 같은 묶음의 메뉴를 위쪽 분할 버튼으로 */
 function mSeg(){if(DESK.matches)return '';const gk=S.route.split('-')[0];if(gk!=='plan'&&gk!=='collect')return '';const xs=NAV.filter(x=>x.k&&x.k.split('-')[0]===gk&&navOK(x));if(xs.length<2)return '';
-  return `<div class="seg" role="tablist">${xs.map(x=>`<a role="tab" href="#${x.k}" class="${S.route===x.k?'on':''}">${x.t}</a>`).join('')}</div>`}
+  return `<div class="seg" role="tablist">${xs.map(x=>`<a role="tab" href="#${x.k}" class="${S.route===x.k?'on':''}">${x.t}${(n=>n?` <em class="rb-n">${n>99?'99+':n}</em>`:'')(todoOf(x.k))}</a>`).join('')}</div>`}
 function render(){if(editing()){render.pend=true;return}
   fixRoute();renderSide();renderTabbar();
   const ready=!S.boot&&S.db&&S.got.camps;
@@ -432,7 +470,8 @@ const ACT={pfIn:async()=>{if(!PF)return;
   campPick:el=>{S.cid=el.dataset.id;LS.set('camp',S.cid);subCamp(S.cid);shClose();sched()},
   campNew:()=>{shClose();setTimeout(()=>campSheet(true),0)},
   campEdit:()=>campSheet(false),
-  viewAs:el=>{const r=el.dataset.r;S.as=r===S.role?'':r;S.view=null;sched();window.scrollTo(0,0)},
+  edTg:async el=>{const k=el.dataset.k,on=S.ui.ed===k;if(!(await edEnd()))return;if(!on)S.ui.ed=k;sched()},
+  viewAs:el=>{const r=el.dataset.r;S.ui.ed='';S.as=r===S.role?'':r;S.view=null;sched();window.scrollTo(0,0)},
   visEdit:el=>visSheet(el.dataset.k),
   me:()=>meSheet(),
   meStaff:()=>meSheet(null,'meStaff'),
@@ -461,12 +500,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#alert').hid
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&DESK.matches){e.preventDefault();$('#q').focus();$('#q').select();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][data-a]')){e.preventDefault();e.target.click()}});
 document.addEventListener('submit',e=>e.preventDefault());
-async function shOk(){if(!SH||!SH.onOk)return;const bs=[$('#shOk'),$('#shOk2'),$('#shV')],o=SH;bs.forEach(b=>b.disabled=true);let r=false;try{r=await o.onOk($('#shF'),formVals($('#shF')))}catch(err){console.error(err);toast('처리하지 못했어요. 다시 시도해 주세요')}bs.forEach(b=>b.disabled=false);if(r!==false&&SH===o)shClose()}
+async function shOk(){if(SH&&SH.edit){const f=SH.edit;shClose();f();return}if(!SH||!SH.onOk)return;const bs=[$('#shOk'),$('#shOk2'),$('#shV')],o=SH;bs.forEach(b=>b.disabled=true);let r=false;try{r=await o.onOk($('#shF'),formVals($('#shF')))}catch(err){console.error(err);toast('처리하지 못했어요. 다시 시도해 주세요')}bs.forEach(b=>b.disabled=false);if(r!==false&&SH===o)shClose()}
 let qt=0;function onQ(){clearTimeout(qt);qt=setTimeout(()=>{S.q=$('#q').value;if(S.q.trim()){if(S.route!=='search'){S.back=S.route;S.view=null;location.hash='search'}else sched()}else if(S.route==='search')go(S.back||'today')},140)}
 
 /* ───────── 데이터 연결 ───────── */
 let uns=[];
-function subCamp(id){uns.forEach(f=>{try{f()}catch(e){}});uns=[];S.subId=id;['mods','rows','asks','talk','slots'].forEach(k=>{S[k]=[];S.got[k]=false});S.samp={};S.draft=null;S.got.draft=false;if(!id||!S.db)return;
+function subCamp(id){uns.forEach(f=>{try{f()}catch(e){}});uns=[];
+  /* 저장 안 한 표 내용은 기획전마다 따로 */
+  {const U=S.ui,D=U.co_drafts||(U.co_drafts={});if(S.subId)D[S.subId]=U.co_draft;U.co_draft=D[id]||{}}
+  S.subId=id;S.ui.ed='';['mods','rows','asks','talk','slots'].forEach(k=>{S[k]=[];S.got[k]=false});S.samp={};S.draft=null;S.got.draft=false;if(!id||!S.db)return;
   S.db.doc('samp/'+id).get().then(s=>{const d=s&&s.exists&&s.data();return d&&d.data?JSON.parse(d.data):fetch('samples/'+encodeURIComponent(id)+'.json').then(r=>r.ok?r.json():{})}).then(j=>{if(S.subId===id&&j&&typeof j==='object'){S.samp=j;sched()}}).catch(()=>{});
   /* 캠페인 기획에 올린 HTML 초안 */
   uns.push(S.db.doc('samp/'+id+'__html').onSnapshot(s=>{if(S.subId!==id)return;S.draft=s&&s.exists?s.data():null;S.got.draft=true;sched()},()=>{S.got.draft=true;sched()}));
@@ -485,7 +527,7 @@ migrate.done={};
 function boot(){
   $('#shOk').addEventListener('click',shOk);$('#shOk2').addEventListener('click',shOk);$('#shV').addEventListener('click',shOk);
   $('#q').addEventListener('input',onQ);
-  window.addEventListener('hashchange',()=>{let h=location.hash.slice(1);h=OLDR[h]||h;S.route=ROUTES.includes(h)?h:'';S.view=S.pv;S.pv=null;if(editing()&&document.activeElement.blur)document.activeElement.blur();sched();window.scrollTo(0,0)});
+  window.addEventListener('hashchange',()=>{let h=location.hash.slice(1);h=OLDR[h]||h;S.route=ROUTES.includes(h)?h:'';S.view=S.pv;S.pv=null;if(editing()&&document.activeElement.blur)document.activeElement.blur();S.ui.ed='';sched();window.scrollTo(0,0)});
   DESK.addEventListener('change',()=>sched());
   (async()=>{let h=location.hash.slice(1);h=OLDR[h]||h;S.route=ROUTES.includes(h)?h:'';render();
     const tm=setTimeout(()=>{S.slow=true;sched()},10000),CL=window.claude;
