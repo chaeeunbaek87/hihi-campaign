@@ -1,10 +1,9 @@
-/* v-theme.js — 테마 기본 정보(plan-theme) · 보고 자료(plan-report)
+/* v-theme.js — 테마 기본 정보(투데이 오른쪽 큰 칸) · 메모(plan-report)
    테마 기본 정보: 문서처럼 그 자리에서 바로 편집 (팝업 없음)
      · 위 속성(기획전명 · 운영 기간 · 참여 팀 · 콘텐츠 ID)은 고치는 즉시 camps에 저장
      · 아래 서식 문서는 camps.themeDoc · 테마/스토리/이미지 경로 행은 camps.theme/story/folder에도 맞춰 저장 (다른 화면이 그대로 씀)
      · 맨 아래 빈 줄에 적으면 새 속성 행(좌 회색 항목 → Enter/Tab → 우 검정 내용) · 키 규칙은 아래 '문서 편집 규칙'
-     · 오른쪽(좁으면 아래): 투데이와 같은 일정 캘린더 + 진행 단계 목록
-   보고 자료: 메모장처럼 여러 개 · camps.notes = [{id, t, html, upd}] (배열 통째로 저장)
+   메모: 메모장처럼 여러 개 · camps.notes = [{id, t, html, upd}] (배열 통째로 저장)
      · 예전 report 형식은 첫 메모 '보고 자료'로 보여 주고, 처음 고칠 때 notes로 옮김 (report.mig 표시) */
 css(`
 .th-grid{--tbtop:71px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
@@ -32,6 +31,10 @@ css(`
 .th-pr{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;min-height:46px;margin:0 -10px;padding:6px 10px;border-bottom:1px solid var(--ln)}
 .th-props.gx .th-pr:hover{background:var(--hover)}
 .th-pr.top{align-items:start}
+.th-pr.pv .th-v{flex-wrap:nowrap;gap:6px}
+.th-pr.pv .co-url{flex:0 1 auto;margin-right:6px}
+.th-hd{display:flex;align-items:center;gap:8px;padding:18px 36px 0}
+.th-hd h2{flex:1;margin:0;font-size:17px;font-weight:700;letter-spacing:-.3px}
 .th-k{padding-right:16px;font-size:13px;font-weight:500;line-height:34px;color:var(--ink2)}
 .th-v{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0;font-size:14.5px;color:var(--ink)}
 .th-in{width:calc(100% + 16px);height:34px;margin:0 -8px;padding:0 8px;border:0;border-radius:7px;background:none;font-size:14.5px;color:var(--ink);outline:none;transition:background .12s,box-shadow .12s}
@@ -79,7 +82,7 @@ a.th-lk:hover{text-decoration:underline}
 /* 보고 자료 · 메모 */
 .th-memo{--tbtop:71px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 @media (min-width:900px){.th-memo{grid-template-columns:236px minmax(0,1fr)}}
-@media (min-width:1280px){.th-memo{grid-template-columns:clamp(272px,22%,360px) minmax(0,1fr)}#app .th-paper .th-props,#app .th-paper .th-nh,#app .th-paper .rte .rte-ed{padding-left:max(36px,calc((100% - 1080px) / 2));padding-right:max(36px,calc((100% - 1080px) / 2))}#app .th-paper .th-meta{margin-left:max(36px,calc((100% - 1080px) / 2));margin-right:max(36px,calc((100% - 1080px) / 2))}}
+@media (min-width:1280px){.th-memo{grid-template-columns:clamp(272px,22%,360px) minmax(0,1fr)}#app .th-paper .th-props,#app .th-paper .th-hd,#app .th-paper .th-nh,#app .th-paper .rte .rte-ed{padding-left:max(36px,calc((100% - 1080px) / 2));padding-right:max(36px,calc((100% - 1080px) / 2))}#app .th-paper .th-meta{margin-left:max(36px,calc((100% - 1080px) / 2));margin-right:max(36px,calc((100% - 1080px) / 2))}}
 .th-nl{min-width:0;padding:6px;background:var(--pn);border:1px solid var(--ln);border-radius:12px}
 @media (min-width:900px){.th-nl{position:sticky;top:calc(var(--tbtop) + 12px);max-height:calc(100vh - var(--tbtop) - 32px);overflow-y:auto;overscroll-behavior:contain}}
 @media (max-width:899px){.th-nl{max-height:280px;overflow-y:auto}}
@@ -106,6 +109,7 @@ a.th-lk:hover{text-decoration:underline}
 .th-meta:empty{display:none}
 .th-np .empty{padding:90px 0}
 @media (max-width:899px){
+ .th-hd{flex-wrap:wrap;padding-left:16px;padding-right:16px}
  .th-props,.th-nh{padding-left:16px;padding-right:16px}
  #app .th-paper .rte-ed{padding:2px 16px 28px}
  .th-meta{margin-left:16px;margin-right:16px}
@@ -186,17 +190,19 @@ function th_saveTeams(cid,w){const c=th_camp(cid);if(!c||!w)return;const hid=w.q
 function th_props(c,can){const days=th_okD(c.open)&&th_okD(c.close)?Math.round((pd(c.close)-pd(c.open))/864e5)+1:0,dO=dd(c.open),dC=dd(c.close);
   const st=dO==null?'':dO>0?'D-'+dO:dC!=null&&dC>=0?'운영 '+(1-dO)+'일차':'종료';
   const meta=`<small class="th-mt">${esc([days>0?days+'일':'',st].filter(Boolean).join(' · '))}</small>`;
-  const cu=cidUrl(c.contentId,c.open),pv=cu?`<a class="th-lk" href="${esc(cu)}" target="_blank" rel="noopener">미리보기</a>`:'';
+  const cu=cidUrl(c.contentId,c.open),pv='';
   const row=(k,v,x)=>`<div class="th-pr${x?' '+x:''}"><span class="th-k">${k}</span><div class="th-v">${v}</div></div>`;
+  /* 미리보기 주소를 그대로 보여 줌 */
+  const pvR=cu?row('미리보기',`<a class="co-url" href="${esc(cu)}" target="_blank" rel="noopener" title="${esc(cu)}">${esc(cu.replace(/^https:\/\//,''))}</a><a class="co-mb k" href="${esc(cu)}" target="_blank" rel="noopener">열기 ↗</a><button type="button" class="co-mb" data-a="coCopy" data-v="${esc(cu)}">복사</button>`,'pv'):'';
   if(!can){const tm=(c.teams||[]).filter(Boolean);
-    return `<div class="th-props ro">${row('기획전명',`<span class="th-tx b">${esc(c.name||'')}</span>`)}${row('운영 기간',`<span class="th-tx">${esc(md(c.open)+' – '+md(c.close))}</span>${meta}`)}${row('참여 팀',tm.length?`<span class="th-tags">${tm.map(t=>`<span>${esc(t)}</span>`).join('')}</span>`:'<span class="th-tx e">-</span>')}${c.contentId?row('콘텐츠 ID',`<span class="th-tx">${esc(c.contentId)}</span>${pv}`):''}</div>`}
+    return `<div class="th-props ro">${row('기획전명',`<span class="th-tx b">${esc(c.name||'')}</span>`)}${row('운영 기간',`<span class="th-tx">${esc(md(c.open)+' – '+md(c.close))}</span>${meta}`)}${row('참여 팀',tm.length?`<span class="th-tags">${tm.map(t=>`<span>${esc(t)}</span>`).join('')}</span>`:'<span class="th-tx e">-</span>')}${c.contentId?row('콘텐츠 ID',`<span class="th-tx">${esc(c.contentId)}</span>${pv}`):''}${pvR}</div>`}
   /* 운영 기간이 '기획전 운영' 단계와 어긋나면 단계 날짜를 다시 잡는 버튼 (cal.js planReset · 확인 후 실행) */
   const run=planOf(c).find(x=>cal_isTpl(x)&&x.n==='기획전 운영'),off=!!run&&(run.s!==c.open||evEnd(run)!==c.close);
   return `<div class="th-props gx" data-cid="${esc(c.id)}">`+
     row('기획전명',`<input class="th-in b" data-th="name" value="${esc(c.name||'')}" placeholder="기획전명" aria-label="기획전명" autocomplete="off">`)+
     row('운영 기간',`<span class="th-per"><input type="date" class="th-dt" data-th="open" value="${esc(c.open||'')}" aria-label="오픈일"><i>–</i><input type="date" class="th-dt" data-th="close" value="${esc(c.close||'')}" aria-label="종료일"></span>${meta}${off?'<button type="button" class="th-lk" data-a="planReset">진행 단계도 옮기기</button>':''}`)+
     row('참여 팀',`<div class="th-tm" data-th="teams">${chips('th_teams',TEAMS,c.teams||[],{multi:true,other:true,ph:'팀 이름 (쉼표로 구분)'})}</div>`,'top')+
-    row('콘텐츠 ID',`<input class="th-in n" data-th="content" value="${esc(c.contentId||'')}" placeholder="예: 100000269" inputmode="numeric" aria-label="콘텐츠 ID" autocomplete="off">${pv}`)+
+    row('콘텐츠 ID',`<input class="th-in n" data-th="content" value="${esc(c.contentId||'')}" placeholder="예: 100000269" inputmode="numeric" aria-label="콘텐츠 ID" autocomplete="off">${pv}`)+pvR+
     '</div>'}
 
 /* 진행 단계 목록 · 누르면 일정 팝업(evSheet) · 왼쪽 동그라미로 완료 표시 */
@@ -358,12 +364,11 @@ document.addEventListener('paste',e=>{const s=getSelection();if(!s.rangeCount)re
 /* 맨 아래 새 행에서 표 · 목록 버튼 → 그 행을 거두고 아래 빈 줄에 만듦 */
 document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.closest('.rte-tb button');if(!b||!/^(table|insertUnorderedList|insertOrderedList)$/.test(b.dataset.rc||'')||!b.closest('[data-rte="th_doc"]'))return;th_eUnslot()},true);
 
-VIEWS['plan-theme']=()=>{const c=C();if(!c)return emptyCamp('테마 기본 정보');const can=A()&&!S.ro;th_docCid=c.id;
+/* 투데이에 들어가는 테마 기본 정보 종이 */
+function th_paper(c){const can=A()&&!S.ro;th_docCid=c.id;
   const raw=th_ovGet('d:'+c.id,c.themeDoc||''),doc=(can?th_eTail:th_tail)(th_blank(raw)?th_docInit(c):th_docFix(raw,c));
-  const paper=`<div class="th-paper">${th_inject(rte('th_doc',doc,{ro:!can,ph:'내용을 적어 주세요',min:can?220:0}),th_props(c,can))}</div>`;
-  const side=`<aside class="th-side"><div class="pn">${sh('일정 · 기한','',1)}${calHTML('theme')}</div><div class="pn">${th_steps(c)}</div></aside>`;
-  return head('테마 기본 정보',can?'<button type="button" class="pill" data-a="th_fill" data-k="doc" title="취합한 혜택 · 이벤트로 문서의 혜택 · 이벤트 행을 채워요">혜택 · 이벤트 불러오기</button>':'')+`<div class="th-grid" data-thtb>${paper}${side}</div>`};
-AFTER['plan-theme']=th_after;
+  const hd=`<div class="th-hd"><h2>테마 기본 정보</h2>${can?'<button type="button" class="th-ab" data-a="th_fill" data-k="doc" title="취합한 혜택 · 이벤트로 문서의 혜택 · 이벤트 행을 채워요">혜택 · 이벤트 불러오기</button>':''}${visCtl('plan-theme')}</div>`;
+  return `<div class="th-paper">${th_inject(rte('th_doc',doc,{ro:!can,ph:'내용을 적어 주세요',min:can?220:0}),hd+th_props(c,can))}</div>`}
 
 /* ───────── 보고 자료 · 메모 ───────── */
 const th_repHas=c=>!!(c.report&&typeof c.report==='object'&&!c.report.mig);
@@ -405,7 +410,7 @@ async function th_copyRich(html){const txt=htmlText(html);if(!txt){toast('복사
   try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([th_mail(html)],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast('복사했어요');return}}catch(e){}
   copy(txt,'복사했어요')}
 
-VIEWS['plan-report']=()=>{const c=C();if(!c)return emptyCamp('보고 자료');const can=A()&&!S.ro,list=th_view(c),sel=list.find(n=>n.id===S.ui.th_note)||list[0]||null,h0=head('보고 자료','');
+VIEWS['plan-report']=()=>{const c=C();if(!c)return emptyCamp('메모');const can=A()&&!S.ro,list=th_view(c),sel=list.find(n=>n.id===S.ui.th_note)||list[0]||null,h0=head('메모','');
   if(!list.length&&!can)return h0+'<p class="empty">메모가 없어요</p>';
   const T=n=>th_ovGet('t:'+c.id+':'+n.id,n.t||''),H=n=>th_ovGet('h:'+c.id+':'+n.id,n.html||'');
   const items=list.map(n=>{const t=T(n),on=!!sel&&n.id===sel.id;
@@ -458,6 +463,6 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.key
   if(k==='title'){e.preventDefault();const r0=t.closest('.rte'),ed=r0&&r0.querySelector('.rte-ed[contenteditable]');if(!ed){t.blur();return}
     ed.focus();const r=document.createRange();r.selectNodeContents(ed);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);return}
   if(k==='name'||k==='content'||k==='open'||k==='close'||t.classList.contains('cpe')){e.preventDefault();t.blur()}});
-window.addEventListener('resize',()=>{if(S.route==='plan-theme'||S.route==='plan-report')th_after()});
+window.addEventListener('resize',()=>{if(S.route==='today'||S.route==='plan-report')th_after()});
 /* 창을 닫기 전에 기다리던 저장(기획전명 · 콘텐츠 ID · 기간 · 팀 · 메모 제목)을 바로 보냄 */
 window.addEventListener('beforeunload',()=>{Object.keys(th_fn).forEach(th_now)});

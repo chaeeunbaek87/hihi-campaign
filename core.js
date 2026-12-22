@@ -13,12 +13,13 @@ const KINDS={
   banner:{n:'1단 가로 배너',code:'CO_BN_CD_03',c:'banner'},deal:{n:'원데이 특가 (날짜 아이콘 + 타임딜)',code:'CO_BN_IC_05 + DE_PD_CD_01',c:'deal'},
   live:{n:'라이브 배너',c:'live'},curation:{n:'중앙정렬 좌/우 스와이프 배너',code:'CO_BN_CD_09'},video:{n:'영상 배너 + 버튼형 배너',code:'CO_BN_CD_03 + CO_BN_TX_01'},
   reserve:{n:'예약 · 웨이팅'},outro:{n:'하단 마무리'}};
-const FP=[['brand','브랜드명'],['code','상품코드'],['name','상품명'],['promo','MD 프로모션']];
-const FIELDS={product:FP,look:[...FP,['img','화보 이미지','ox']],pick:[...FP,['img','이미지','ox']],
-  banner:[['title','행사명'],['cid','콘텐츠 ID'],['body','혜택 내용'],['period','행사 기간 (기본 기간과 다를 때만)'],['img','배너 이미지','ox']],
-  deal:[['rank','순위','sel','1순위,2순위,3순위'],['brand','브랜드명'],['code','상품코드'],['name','상품명'],['price','판매가','num'],['deal','런치 딜가','num'],['qty','구매 가능 수량','num']],
-  live:[['brand','브랜드명'],['url','라이브 URL'],['copy','소구 문구 (혜택 숫자를 구체적으로)'],['when','방송 일시'],['img','이미지','ox']],
-  excl:[['brand','운영브랜드명'],['bc','운영브랜드코드'],['mdc','MD코드'],['note','내용 · 비고']],
+/* 칸 이름은 취합 엑셀 양식(모듈별 행사 취합)과 똑같이 */
+const FP=[['brand','브랜드명'],['code','상품코드'],['name','상품명'],['promo','MD프로모션']];
+const FIELDS={product:FP,look:[...FP,['img','이미지 업로드','ox']],pick:[...FP,['img','이미지 업로드','ox']],
+  banner:[['title','행사명'],['cid','콘텐츠 ID'],['body','내용'],['period','행사기간'],['img','이미지 업로드','ox']],
+  deal:[['rank','순위','sel','1순위,2순위,3순위'],['brand','브랜드명'],['code','상품코드'],['name','상품명'],['price','판매가','num'],['deal','런치 딜 혜택가','num'],['qty','구매 가능 수량(개)','num']],
+  live:[['brand','브랜드명'],['url','라이브 URL'],['copy','라이브 소구 문구'],['when','방송 일시'],['img','이미지 업로드','ox']],
+  excl:[['mdc','MD코드'],['mdn','MD코드명'],['bc','운영브랜드코드'],['brand','운영브랜드명'],['note','비고']],
   evt:[['title','이벤트명'],['body','내용 · 참여 조건'],['prize','경품 · 수량'],['period','기간']]};
 const PROPS={
   kv:[['eyebrow','상단 문구'],['word','로고 옆 문구'],['period','기간 표기'],['title','인트로 제목','ta'],['desc','인트로 설명','ta']],
@@ -52,11 +53,11 @@ const PSEUDO={
 
 /* 메뉴 · 화면 주소 (md:1 = MD에게만 보이는 메뉴) */
 const NAV=[{k:'today',t:'투데이',ic:'today'},
-  {g:'기획'},{k:'plan-camp',t:'캠페인 기획',ic:'plan'},{k:'plan-theme',t:'테마 기본 정보',ic:'info'},{k:'plan-ref',t:'모듈 레퍼런스',ic:'ref'},{k:'plan-report',t:'보고 자료',ic:'doc'},{k:'plan-history',t:'기획전 히스토리',ic:'archive'},
+  {g:'기획'},{k:'plan-camp',t:'캠페인 기획',ic:'plan'},{k:'plan-ref',t:'모듈 레퍼런스',ic:'ref'},{k:'plan-report',t:'메모',ic:'doc'},{k:'plan-history',t:'기획전 히스토리',ic:'archive'},
   {g:'취합'},{k:'collect-products',t:'상품',ic:'collect'},{k:'collect-benefit',t:'혜택',ic:'gift'},{k:'collect-live',t:'라이브',ic:'live'},{k:'collect-event',t:'이벤트',ic:'star'},{k:'collect-mine',t:'내 항목',ic:'me',md:1},
   {g:'운영'},{k:'slots',t:'편성',ic:'slots'}];
 const ROUTES=NAV.filter(x=>x.k).map(x=>x.k).concat(['search']);
-const OLDR={plan:'plan-camp','plan-mods':'plan-camp',collect:'collect-products'};
+const OLDR={'plan-theme':'today',plan:'plan-camp','plan-mods':'plan-camp',collect:'collect-products'};
 /* MD 노출 기본값 · 관리자가 화면마다 공개 / 비공개 / 기간을 바꿀 수 있음 */
 const VIS_DEF={today:'on','plan-camp':'on','collect-products':'on','collect-benefit':'on','collect-live':'on','collect-event':'on','collect-mine':'on',search:'on'};
 const VIEWS={},LIVE={},AFTER={};
@@ -128,7 +129,10 @@ const seenMap=()=>LS.get('seen',{});
 const isNew=r=>A()&&(r.edUid||r.uid)!==S.uid&&(r.src!=='xlsx'||!!(r.chg&&r.chg.length))&&(r.upd||r.at||0)>(seenMap()[r.mod]||0);
 const unseen=()=>A()?S.rows.filter(isNew).length:0;
 const fullFolder=m=>{const b=((C()||{}).folder||'').replace(/\\+$/,'');return m.folder?(b?b+'\\':'')+m.folder:b};
-const modTime=m=>{let t='';for(const x of sortedMods()){const h=x.head||{};if(h.time)t=h.time;if(x.id===m.id)break}return t};
+/* 구분 (취합 표 맨 앞 칸) · 직접 적은 값(sec)이 먼저, 없으면 화면의 시간대 · 시간이 없는 기획전은 구역 이름 */
+const modInh=ms=>{let t='';const o={};ms.forEach(x=>{const h=x.head||{};if(h.time)t=h.time;else if(h.type==='chapter'&&h.label)t=h.label;o[x.id]=t});return o};
+const modSecs=()=>{const o=modInh(sortedMods());S.mods.forEach(m=>{if(m.sec!=null)o[m.id]=m.sec});return o};
+const modTime=m=>modSecs()[m.id]||'';
 const KI={kv:'KV',benefit:'혜택',event:'이벤트',eventline:'이벤트',outro:'끝'};
 /* 아이콘 네모에는 시간(06:00)만 · 시간이 아니면 앞 세 글자만 (네모 밖으로 넘치지 않게) · 전체는 마우스를 올리면 보임 */
 const modIcoTx=tm=>{const t=String(tm||'').trim();return (t.match(/\d{1,2}:\d{2}/)||[])[0]||[...t].slice(0,3).join('')||'추가'};
@@ -145,8 +149,8 @@ const visLabel=v=>v.m==='on'?'MD 공개':v.m==='range'?'MD '+(v.f?mdS(v.f):'')+'
 function navOK(x){if(!x||!x.k)return false;if(x.md)return MDV();if(A())return true;return visOn(x.k)}
 function routeOK(r){if(r==='search')return true;const x=NAV.find(n=>n.k===r);return navOK(x)}
 /* 관리자만 보이는 노출 설정 버튼 (페이지 머리 오른쪽) */
-function visCtl(k){if(!ADM()||!C()||k==='search'||(NAV.find(n=>n.k===k)||{}).md)return '';const v=visOf(k),on=visOn(k);
-  return `<button type="button" class="vis${on?' on':''}" data-a="visEdit" data-k="${esc(k)}" title="MD 화면 노출 설정">${on?IC.eye:IC.eyeOff}<span>${esc(visLabel(v))}</span></button>`}
+function visCtl(k,pre){if(!ADM()||!C()||k==='search'||(NAV.find(n=>n.k===k)||{}).md)return '';const v=visOf(k),on=visOn(k);
+  return `<button type="button" class="vis${on?' on':''}" data-a="visEdit" data-k="${esc(k)}" title="MD 화면 노출 설정">${on?IC.eye:IC.eyeOff}<span>${esc((pre||'')+visLabel(v))}</span></button>`}
 
 /* ───────── 화면 조각 ───────── */
 const lt=(t,ey,right)=>`<header class="lt"><p class="ey">${ey}</p><div class="lt-r"><h1>${esc(t)}</h1><div class="lt-x">${right||''}</div></div></header>`;
@@ -326,7 +330,7 @@ ${list.map(m=>`<div class="lk-r"><div><b>${esc(m.name||'담당자')}</b><small>$
 <button type="button" class="lk-n" data-a="lkNew">새 링크 만들기</button>`)}
 async function lkRotate(){if(!S.db)return false;try{await S.db.doc('keys/staff').set({key:newKey(),at:Date.now()});return true}catch(e){toast('새 링크를 만들지 못했어요');return false}}
 /* MD 노출 설정 (관리자만) */
-function visSheet(k){const v=visOf(k),it=NAV.find(n=>n.k===k)||{t:''};
+function visSheet(k){const v=visOf(k),it=NAV.find(n=>n.k===k)||{t:k==='plan-theme'?'테마 기본 정보':''};
   sheet({t:it.t+' · MD 화면',ok:'저장',ios:true,html:`<div class="segc" role="radiogroup">${[['on','공개'],['off','비공개'],['range','기간']].map(([m,l])=>`<label><input type="radio" name="m" value="${m}"${v.m===m?' checked':''}><span>${l}</span></label>`).join('')}</div><div class="grp" id="visR"${v.m==='range'?'':' hidden'}>${fi('f','시작',v.f,'date')}${fi('t','종료',v.t,'date')}</div>`,
     onOpen:b=>b.querySelectorAll('[name=m]').forEach(r=>r.addEventListener('change',()=>{b.querySelector('#visR').hidden=r.value!=='range'})),
     onOk:(f,x)=>{if(x.m==='range'&&!x.f&&!x.t){toast('기간을 정해 주세요');return false}return W.upd('camps/'+C().id,{vis:{[k]:{m:x.m,f:x.m==='range'?x.f:'',t:x.m==='range'?x.t:''}}})}})}
@@ -338,7 +342,7 @@ function genSteps(open,close,tpl){close=close||addD(open,6);return (tpl||STEP_TP
 function dueFrom(plan,open){const f=n=>(plan.find(x=>cal_isTpl(x)&&x.n===n)||{}).e||'';return {md1:f('MD 취합 1차'),md2:f('MD 취합 2차'),slot:f('편성 신청'),set:f('상품 세팅')||f('마감'),open}}
 function campSheet(isN){const c=isN?{}:C(),cur=C()||{};
   let html=grp(fi('name','기획전명',c.name)+fi('open','오픈일',c.open,'date')+fi('close','종료일',c.close,'date'))+`<p class="gt">참여 팀</p>${chips('teams',TEAMS,c.teams||cur.teams||[],{multi:true,other:true,ph:'팀 이름 (쉼표로 구분)'})}`;
-  if(isN)html+=grp(fse('from','모듈 구성',cur.id||'',[['','빈 구성으로 시작'],...S.camps.map(x=>[x.id,x.name+' 구성 복사'])]),'',`오픈일 기준으로 진행 단계 ${STEP_TPL.length}개가 캘린더에 잡혀요.`);
+  if(isN)html+=grp(fse('from','취합 양식','__tpl',[['__tpl','기본 양식 (HiHi 2027과 동일)'],['','빈 양식으로 시작'],...S.camps.map(x=>[x.id,x.name+' 구성 복사'])]),'',`오픈일 기준으로 진행 단계 ${STEP_TPL.length}개가 캘린더에 잡혀요.`);
   sheet({t:isN?'새 기획전':'기본 정보',ok:isN?'만들기':'저장',ios:true,html,onOk:async(f,v)=>{if(!v.name||!pd(v.open)){toast('기획전명과 오픈일을 적어 주세요');return false}
     const teams=chipVal(v,'teams',true),close=pd(v.close)?v.close:addD(v.open,6);
     if(!isN)return W.upd('camps/'+c.id,{name:v.name,open:v.open,close,teams});
@@ -347,9 +351,10 @@ function campSheet(isN){const c=isN?{}:C(),cur=C()||{};
     if(!ok)return false;
     if(src){toast('구성을 복사하고 있어요');const days=Math.round((pd(close)-pd(v.open))/864e5)+1;
       const sm=(await S.db.collection('mods').where('camp','==',src.id).get()).docs.map(d=>({id:d.id,...d.data()}));
-      for(const m of sm){const d={...strip(m),camp:id,set:false,upd:Date.now()};if(m.kind==='deal'){d.tabs=Array.from({length:days},(_,i)=>{const x=pd(addD(v.open,i));return {n:(x.getMonth()+1)+'.'+x.getDate()+' ('+WK[x.getDay()]+')',hint:((m.tabs||[])[i]||{}).hint||'',note:''}})}await W.set('mods/'+nid('m'),d);await sleep(120)}
+      for(const m of sm.map(cf_fix)){const d={...strip(m),camp:id,set:false,upd:Date.now()};if(m.kind==='deal'){d.tabs=Array.from({length:days},(_,i)=>{const x=pd(addD(v.open,i));return {n:(x.getMonth()+1)+'.'+x.getDate()+' ('+WK[x.getDay()]+')',hint:((m.tabs||[])[i]||{}).hint||'',note:''}})}await W.set('mods/'+nid('m'),d);await sleep(120)}
       const ss=(await S.db.collection('slots').where('camp','==',src.id).get()).docs.map(d=>d.data());
       for(const s of ss){const sh2=x=>x&&pd(x)&&pd(src.open)?addD(v.open,Math.round((pd(x)-pd(src.open))/864e5)):'';await W.set('slots/'+nid('s'),{...s,camp:id,st:'준비',due:sh2(s.due),adue:sh2(s.adue),when:'',memo:s.memo||'',upd:Date.now()});await sleep(120)}}
+    if(v.from==='__tpl')await cf_create(cf_tplMods({open:v.open,close}),id,0);
     S.cid=id;LS.set('camp',id);subCamp(id);toast('새 기획전을 만들었어요');return true}})}
 function talkSheet(topic){const who=WHO();if(!who)return meSheet(()=>talkSheet(topic));
   sheet({t:topic==='_notice'?'공지 남기기':'메시지 남기기',ok:'보내기',ios:true,html:grp(fta('text',topic==='_notice'?'모든 작성자에게 보여요':'내용','')),
@@ -358,7 +363,7 @@ function talkSheet(topic){const who=WHO();if(!who)return meSheet(()=>talkSheet(t
 /* MD 취합 기한 안내 (취합 · MD 투데이 공용) */
 function dueInfo(c){const d=c.due||{},n1=dd(d.md1),n2=dd(d.md2);
   if(c.lock)return {t:'취합이 마감됐어요',s:'고칠 내용은 모듈의 문의 · 소통에 남겨 주세요.',r:1};
-  if(n1!=null&&n1>=0)return {t:'1차 취합 마감 '+md(d.md1),s:'최종 마감 '+md(d.md2)+' · 탭별 20-40개, 브랜드당 2-3개',n:n1,r:n1<=2};
+  if(n1!=null&&n1>=0)return {t:'1차 취합 마감 '+md(d.md1),s:'최종 마감 '+md(d.md2),n:n1,r:n1<=2};
   if(n2!=null&&n2>=0)return {t:'최종 취합 마감 '+md(d.md2),s:'이미지 · 영상, 추가 기획전, 리워드 조건까지 확인해 주세요.',n:n2,r:n2<=2};
   return {t:'취합 기한이 지났어요',s:'지금 작성하거나 고친 항목은 마감 후 항목으로 표시돼요.',r:1}}
 const emptyCamp=t=>lt(t,dateEy())+(ADM()?`<div class="box"><h3>기획전이 없어요</h3><p>오픈일을 정하면 진행 단계가 캘린더에 자동으로 잡혀요.</p></div><div class="acts"><button type="button" class="btn" data-a="campNew">새 기획전 만들기</button></div>`:'<p class="empty">진행 중인 기획전이 없어요</p>');
@@ -465,7 +470,7 @@ function subCamp(id){uns.forEach(f=>{try{f()}catch(e){}});uns=[];S.subId=id;['mo
   S.db.doc('samp/'+id).get().then(s=>{const d=s&&s.exists&&s.data();return d&&d.data?JSON.parse(d.data):fetch('samples/'+encodeURIComponent(id)+'.json').then(r=>r.ok?r.json():{})}).then(j=>{if(S.subId===id&&j&&typeof j==='object'){S.samp=j;sched()}}).catch(()=>{});
   /* 캠페인 기획에 올린 HTML 초안 */
   uns.push(S.db.doc('samp/'+id+'__html').onSnapshot(s=>{if(S.subId!==id)return;S.draft=s&&s.exists?s.data():null;S.got.draft=true;sched()},()=>{S.got.draft=true;sched()}));
-  ['mods','rows','asks','talk','slots'].forEach(k=>uns.push(S.db.collection(k).where('camp','==',id).onSnapshot(q=>{S[k]=q.docs.map(d=>({id:d.id,...d.data()}));S.got[k]=true;sched()},e=>{S.err=(e&&e.code)||'error';sched()})))}
+  ['mods','rows','asks','talk','slots'].forEach(k=>uns.push(S.db.collection(k).where('camp','==',id).onSnapshot(q=>{S[k]=q.docs.map(d=>({id:d.id,...d.data()}));if(k==='mods')S.mods=S.mods.map(cf_fix);S.got[k]=true;sched()},e=>{S.err=(e&&e.code)||'error';sched()})))}
 function pickCamp(){const ids=S.camps.map(c=>c.id);let id=S.cid;if(!ids.includes(id)){const sv=LS.get('camp','');if(ids.includes(sv))id=sv;else{const t=tdy(),live=S.camps.filter(c=>String(c.close||'')>=t).sort((a,b)=>String(a.open).localeCompare(String(b.open)));id=(live[0]||[...S.camps].sort((a,b)=>String(b.open||'').localeCompare(String(a.open||'')))[0]||{}).id||null}}
   S.cid=id;if(id!==S.subId)subCamp(id)}
 /* 한 번만 하는 정리 (관리자 접속 시) · 지난 단계 형식을 13단계 캘린더로 옮기고, 콘텐츠 ID를 채움 */

@@ -1,5 +1,5 @@
 /* v-today.js — 투데이 (관리자 · 담당자 · MD)
-   위: 지금 진행 중인 단계 한 줄 요약 / 왼쪽: 진행 단계 캘린더 / 오른쪽: 밀린 일 · 피드백 · 새 소식 */
+   왼쪽: 진행 단계 캘린더 · 밀린 일/진행 단계/피드백/새 소식 / 오른쪽 큰 칸: 테마 기본 정보 (바로 편집) */
 css(`
 .tsum{display:flex;align-items:center;gap:28px;margin:0 0 16px;padding:16px 20px;border-radius:14px;background:var(--pn);border:1px solid var(--ln)}
 .tsum .now{flex:1;min-width:0}
@@ -12,6 +12,30 @@ css(`
 .tsum .dday small{font-size:12px;color:var(--ink2)}
 .tsum .dday b{font-size:26px;line-height:30px;font-weight:700;letter-spacing:-.5px;white-space:nowrap}
 .tsum .dday small{white-space:nowrap}
+/* 왼쪽 캘린더 · 오른쪽 테마 기본 정보 (가장 크게) */
+.td-g{--tbtop:71px;display:grid;grid-template-columns:clamp(360px,30%,520px) minmax(0,1fr);gap:16px;align-items:start}
+.td-l{display:grid;gap:16px}
+#app .td-l .pn{padding:16px;border-radius:12px}
+#app .td-l .cal-h{flex-wrap:wrap;row-gap:8px}
+#app .td-l .cal-t b{min-width:0;font-size:15px}
+#app .td-l .ce:not(.big){padding:0 5px}
+.td-seg{display:flex;align-items:center;gap:3px;margin-top:9px}
+.td-seg button{flex:1 1 0;max-width:52px;height:8px;padding:0;border:0;border-radius:4px;background:var(--fill)}
+.td-seg button.done{background:color-mix(in srgb,var(--tint) 32%,transparent)}.td-seg button.now{background:var(--tint)}.td-seg button.late{background:var(--red)}
+.td-seg button:hover{transform:scaleY(1.5)}
+.tsum .td-seg small{flex:none;margin:0 0 0 8px;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.td-k{flex:none;padding:4px 10px;border:0;border-radius:10px;background:none;color:inherit;text-align:right}
+.td-k:hover{background:var(--hover)}
+.td-k small{display:block;font-size:12px;color:var(--ink2);white-space:nowrap}.td-k b{display:block;font-size:17px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.td-tb{display:flex;gap:2px;margin:-4px -4px 10px;border-bottom:1px solid var(--ln)}
+.td-tb button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:36px;margin-bottom:-1px;padding:0 4px;border:0;border-bottom:2px solid transparent;background:none;color:var(--ink2);font-size:13px;font-weight:500;white-space:nowrap}
+.td-tb button.on{border-bottom-color:var(--ink);color:var(--ink);font-weight:700}
+.td-tb em{min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--fill);color:var(--ink2);font-size:11px;font-style:normal;font-weight:700;line-height:17px;text-align:center}
+.td-tb em.r{background:var(--red);color:#fff}
+#app .td-b>.sh:first-child{justify-content:flex-end;min-height:0;margin:0!important}
+.td-b>.sh:first-child h2,.td-b>.sh:first-child .cnt,.td-b>.sh:first-child .pc-cnt,.td-b>.sh:first-child .th-cnt{display:none}
+@media (max-width:1100px){.td-g{grid-template-columns:minmax(0,1fr)}.td-g .th-paper{order:-1}}
+@media (max-width:600px){.td-k{padding:4px 0;text-align:left}.tsum .dday{margin-left:auto}}
 /* 좁은 화면: 진행 중 한 줄 → 아래에 기획전 이름 · D-day */
 @media (max-width:600px){.tsum{flex-wrap:wrap;gap:12px 16px}.tsum .now{flex:1 0 100%}.tsum .meta{flex:1 1 0;max-width:none;text-align:left}.tsum .dday{padding-left:16px}}
 .tgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
@@ -39,16 +63,11 @@ button.lrw:hover{background:var(--hover)}
 .nw-i small{display:block;margin-top:2px;font-size:12px;color:var(--ink2)}
 `);
 
-function todaySummary(c,mdOnly){const ev=planSorted(c,mdOnly),cur=ev.filter(e=>evSt(e)==='now'),next=ev.find(e=>evSt(e)==='soon'),dO=dd(c.open),dC=dd(c.close);
-  const big=dO>0?['오픈까지','D-'+dO]:dC!=null&&dC>=0?['운영',(1-dO)+'일차']:['','종료'];
-  const range=cur.length?mdS(cur.reduce((a,e)=>e.s<a?e.s:a,cur[0].s))+' – '+mdS(cur.reduce((a,e)=>evEnd(e)>a?evEnd(e):a,evEnd(cur[0]))):'';
-  return `<div class="tsum"><div class="now"><p class="ey2">${cur.length?'진행 중':next?'다음 일정':'일정'}</p><b>${esc(cur.length?cur.map(e=>e.n).join(' · '):next?next.n:'등록된 일정이 없어요')}</b><small>${esc(cur.length?range:next?evWhen(next):'')}</small></div><div class="meta"><b>${esc(c.name)}</b><br>${esc(md(c.open)+' – '+md(c.close))}</div><div class="dday"><small>${big[0]}</small><b>${big[1]}</b></div></div>`}
-
 /* 밀린 일 · 기한이 지났는데 끝나지 않은 일만 모아 보여 줌 */
 function lateList(c){const t=tdy(),plan=planSorted(c,false);
   const late=plan.filter(e=>!e.done&&evEnd(e)<t).sort((a,b)=>evEnd(a).localeCompare(evEnd(b)));
   const due=dueFrom(plan,c.open),md1=due.md1||(c.due||{}).md1;
-  const short=[];if(md1&&md1<=t){let tm='';sortedMods().forEach(m=>{const hh=m.head||{};if(hh.time)tm=hh.time;if(ct(m)!=='product'||!m.min)return;
+  const short=[];if(md1&&md1<=t){const sec=modSecs();sortedMods().forEach(m=>{const tm=sec[m.id]||'';if(ct(m)!=='product'||!m.min)return;
     const tabs=(m.tabs||[]).map(x=>({n:x.n,k:S.rows.filter(r=>r.mod===m.id&&r.tab===x.n).length})).filter(x=>x.k<m.min);if(tabs.length)short.push({m,tm,tabs})})}
   const slots=S.slots.filter(s=>(s.st||'준비')==='준비'&&s.due&&s.due<t);
   return {late,short,slots,today:plan.filter(e=>!e.done&&evEnd(e)===t&&e.s<=t),n:late.length+short.length+slots.length}}
@@ -67,15 +86,26 @@ function newsHTML(){const tk=S.talk.filter(x=>x.topic!=='_fb').sort((a,b)=>(b.at
 function noticeHTML(){const nt=S.talk.filter(x=>x.topic==='_notice').sort((a,b)=>b.at-a.at).slice(0,3);if(!nt.length)return '';
   return `<div class="pn">${sh('공지','',1)}${nt.map(x=>`<div class="nw-i" style="grid-template-columns:1fr"><span><p style="-webkit-line-clamp:4">${esc(x.text)}</p><small>${esc(x.team)} ${esc(x.name)} · ${tAgo(x.at)}</small></span></div>`).join('')}</div>`}
 
-VIEWS.today=()=>{const c=C();let h=head('투데이','',dateEy());
-  if(MDV()){const di=dueInfo(c),mine=S.rows.filter(isMine);
-    h+=`<div class="tsum"><div class="now"><p class="ey2">MD 취합</p><b>${esc(di.t)}</b><small>${esc(di.s)}</small></div><div class="meta"><b>${esc(c.name)}</b><br>${esc(md(c.open)+' – '+md(c.close))}</div>${di.n!=null&&di.n>=0?`<div class="dday"><small>남은 기간</small><b>${dlabel(di.n)}</b></div>`:''}</div>`;
-    const side=[typeof fbMineHTML==='function'?`<div class="pn">${fbMineHTML()}</div>`:'',noticeHTML(),
+/* 위 한 줄: 지금 하는 일 · 전체 단계(칸 하나 = 단계 하나, 누르면 일정) · 상품 취합 · 오픈까지 */
+function tdBar(c){const ev=planSorted(c,false),cur=ev.filter(e=>evSt(e)==='now'),next=ev.find(e=>evSt(e)==='soon'),done=ev.filter(e=>e.done).length,dO=dd(c.open),dC=dd(c.close);
+  const big=dO>0?['오픈까지','D-'+dO]:dC!=null&&dC>=0?['운영',(1-dO)+'일차']:['','종료'];
+  const R=S.rows.filter(r=>S.mods.some(m=>m.id===r.mod)),sd=R.filter(r=>r.set).length;
+  return `<div class="tsum"><div class="now"><p class="ey2">${cur.length?'진행 중':next?'다음 일정':'일정'}</p><b>${esc(cur.length?cur.map(e=>e.n).join(' · '):next?next.n:'등록된 일정이 없어요')}</b><div class="td-seg">${ev.map(e=>`<button type="button" class="${evSt(e)}" data-a="calEv" data-id="${esc(e.id)}" title="${esc(e.n+' · '+evWhen(e))}" aria-label="${esc(e.n)}"></button>`).join('')}<small>${done}/${ev.length} 완료</small></div></div><button type="button" class="td-k" data-a="go" data-t="collect-products"><small>상품 취합</small><b>${R.length.toLocaleString('ko-KR')}건</b><small>세팅 ${R.length?Math.round(sd/R.length*100):0}%</small></button><div class="dday"><small>${big[0]}</small><b>${big[1]}</b></div></div>`}
+/* 캘린더 아래 한 칸에 모음: 밀린 일 · 진행 단계 · 피드백 · 새 소식 */
+function tdCard(c){const n=lateList(c).n,fb=S.talk.filter(t=>t.topic==='_fb'&&t.st!=='done').length,nw=S.talk.filter(x=>x.topic!=='_fb').length;
+  const T=[['late','밀린 일',n],['steps','진행 단계',0],['fb','피드백',fb],['news','새 소식',nw]],on=T.some(t=>t[0]===S.ui.td_tab)?S.ui.td_tab:n?'late':'steps';
+  return `<div class="pn td-c"><div class="td-tb" role="tablist">${T.map(([k,l,m])=>`<button type="button" role="tab" aria-selected="${on===k}" class="${on===k?'on':''}" data-a="tdTab" data-k="${k}">${l}${m?`<em class="${k==='late'?'r':''}">${m>99?'99+':m}</em>`:''}</button>`).join('')}</div><div class="td-b">${on==='late'?lateHTML(c):on==='steps'?th_steps(c):on==='fb'?fbTodayHTML():newsHTML()}</div></div>`}
+VIEWS.today=()=>{const c=C(),h=head('투데이','',dateEy());
+  if(MDV()){const di=dueInfo(c),mine=S.rows.filter(isMine),th=visOn('plan-theme');
+    const bar=`<div class="tsum"><div class="now"><p class="ey2">MD 취합</p><b>${esc(di.t)}</b><small>${esc(di.s)}</small></div><div class="meta"><b>${esc(c.name)}</b><br>${esc(md(c.open)+' – '+md(c.close))}</div>${di.n!=null&&di.n>=0?`<div class="dday"><small>남은 기간</small><b>${dlabel(di.n)}</b></div>`:''}</div>`;
+    const side=[`<div class="pn">${fbMineHTML()}</div>`,noticeHTML(),
       `<div class="pn">${sh('내 항목','<button type="button" class="lk" data-a="go" data-t="collect-mine">모두 보기</button>',1)}<div class="tiles"><div class="tile"><b>${mine.length}</b><span>작성</span></div><div class="tile"><b>${mine.filter(r=>r.set).length}</b><span>세팅 완료</span></div><div class="tile"><b>${mine.filter(r=>!r.set).length}</b><span>세팅 전</span></div></div></div>`].join('');
-    return h+`<div class="tgrid"><div class="pn">${calHTML('today',{md:true})}</div><div class="tcol">${side}</div></div>`}
-  h+=todaySummary(c,false);
-  const side=`<div class="pn">${lateHTML(c)}</div>`+(typeof fbTodayHTML==='function'?`<div class="pn">${fbTodayHTML()}</div>`:'')+`<div class="pn">${newsHTML()}</div>`;
-  return h+`<div class="tgrid"><div class="pn">${calHTML('today')}</div><div class="tcol">${side}</div></div>`};
+    /* 관리자가 테마 기본 정보를 MD에게 공개했을 때만 큰 칸에 보여 줌 */
+    if(th)return h+bar+`<div class="td-g" data-thtb><div class="td-l"><div class="pn">${calHTML('today',{md:true})}</div>${side}</div>${th_paper(c)}</div>`;
+    return h+bar+`<div class="tgrid"><div class="pn">${calHTML('today',{md:true})}</div><div class="tcol">${side}</div></div>`}
+  return h+tdBar(c)+`<div class="td-g" data-thtb><div class="td-l"><div class="pn">${calHTML('today')}</div>${tdCard(c)}</div>${th_paper(c)}</div>`};
+AFTER.today=()=>th_after();
 Object.assign(ACT,{
+  tdTab:el=>{S.ui.td_tab=el.dataset.k;sched()},
   tdAll:()=>{S.ui.td_all=!S.ui.td_all;sched()},
   openTopic:el=>{const k=el.dataset.k;if(k==='_notice'||k==='_benefit'||k==='_event'){go(k==='_benefit'?'collect-benefit':k==='_event'?'collect-event':'collect-products');return}if(k==='_fb'){go('plan-camp');return}if(typeof openMod==='function')openMod(k)}});

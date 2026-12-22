@@ -284,7 +284,7 @@ const pc_cmbTx=()=>{const n=pc_ui().pc_new;return n&&!n.nopin?'다른 곳을 누
 function pc_phoneHTML(mods){const u=pc_ui();
   const vp=mods?'<div class="pc-vp ok" id="pcPv"></div>':S.got.draft?`<div class="pc-vp"><iframe id="pcFrame" title="캠페인 화면" sandbox="${PC_SANDBOX}"></iframe><div class="pc-ld">불러오는 중이에요</div></div>`:'<div class="pc-vp"><div class="pc-ld">불러오는 중이에요</div></div>';
   const cmb=mods?'':`<div class="pc-cmb">${PC_I.cm}<span id="pcCmbT">${esc(pc_cmbTx())}</span><button type="button" data-a="pcNoPin">위치 없이</button><button type="button" class="x" data-a="pcCmOff" aria-label="의견 남기기 취소">${IC.x}</button></div>`;
-  return `<div class="pc-cap" id="pcCap">${pc_capHTML(mods)}</div><div class="pc-phone${!mods&&u.pc_cm?' cm':''}" id="pcPhone"><div class="pc-scr"><div class="pc-sb"><b>9:41</b><i></i>${PC_SBI}</div>${vp}${cmb}<i class="pc-home"></i></div></div>`}
+  return `<div class="pc-cap" id="pcCap">${pc_capHTML(mods)}</div><div class="pc-pw"><div class="pc-phone${!mods&&u.pc_cm?' cm':''}" id="pcPhone"><div class="pc-scr"><div class="pc-sb"><b>9:41</b><i></i>${PC_SBI}</div>${vp}${cmb}<i class="pc-home"></i></div></div>${ph_rail()}</div>`}
 const pc_prBtns=(cur,act)=>PC_PK.map(k=>`<button type="button" role="radio" aria-checked="${cur===k}" class="${cur===k?'on':''}" data-a="${act}" data-v="${k}"><i class="pc-dot ${PC_C[k]}"></i>${PC_PR[k]}</button>`).join('');
 function pc_phHTML(all){const u=pc_ui(),base=all.filter(t=>u.pc_done||t.st!=='done'),dn=all.filter(t=>t.st==='done').length;
   const cnt=k=>k==='all'?base.length:base.filter(t=>pc_prk(t)===k).length;
@@ -323,9 +323,9 @@ function pc_panelHTML(){const u=pc_ui(),all=pc_all();let h=pc_phHTML(all);
   else{const xs=pc_vis(),nos=pc_nos(),src=pc_src();h+=xs.length?xs.map(t=>pc_card(t,nos,src)).join(''):`<div class="pc-empty">${PC_I.cm}<p>${all.length?'해당하는 의견이 없어요':'아직 의견이 없어요'}</p></div>`}
   return h+'</div>'}
 /* 모듈 구성 (관리자 · 담당자) */
-function pc_modRows(ms){const as=S.asks.filter(a=>a.st!=='반영'),kn=k=>(KINDS[k]||{}).n||k||'';let tm='',h='';
+function pc_modRows(ms){const as=S.asks.filter(a=>a.st!=='반영'),kn=k=>(KINDS[k]||{}).n||k||'';let tm='',h='';const sec=modSecs();
   const askRow=a=>`<div class="pc-mr ask"><span class="ic a">${IC.plus}</span><span class="pc-mr-t"><b><span class="pc-tag a">제안</span>${esc(a.title||'제목 없음')}</b><small>${esc([pc_who(a),kn(a.kind)].filter(Boolean).join(' · '))}</small>${a.note?`<span class="pc-mr-n">${esc(a.note)}</span>`:''}</span><span class="pc-mr-r">${a.st==='보류'?'<span class="bd">보류</span>':''}${S.ro?'':`<button type="button" class="pill k" data-a="pcAskOk" data-id="${esc(a.id)}">반영</button>${a.st!=='보류'?`<button type="button" class="pill" data-a="pcAskNo" data-id="${esc(a.id)}">보류</button>`:''}`}</span></div>`;
-  ms.forEach((m,i)=>{const hh=m.head||{};if(hh.time)tm=hh.time;const n=ct(m)?S.rows.filter(r=>r.mod===m.id).length:0,id=esc(m.id);
+  ms.forEach((m,i)=>{tm=sec[m.id]||'';const n=ct(m)?S.rows.filter(r=>r.mod===m.id).length:0,id=esc(m.id);
     const bds=(n?`<span class="bd">취합 ${n}건</span>`:'')+(m.set?'<span class="bd k">세팅 완료</span>':'')+(m.upd&&Date.now()-m.upd<864e5?'<span class="bd a">오늘 수정</span>':'');
     h+=`<div class="pc-mr"><button type="button" class="pc-mr-m" data-a="pcModEdit" data-id="${id}">${modIco(m,tm)}<span class="pc-mr-t"><b>${esc(m.name||kn(m.kind))}</b><small>${esc(kn(m.kind))}${m.code?' · '+esc(m.code):''}</small>${bds?`<span class="bds">${bds}</span>`:''}</span></button>${S.ro?'':`<span class="pc-mr-r"><button type="button" class="pc-ib" data-a="pcModMove" data-id="${id}" data-d="-1" aria-label="위로"${i?'':' disabled'}>${PC_I.au}</button><button type="button" class="pc-ib" data-a="pcModMove" data-id="${id}" data-d="1" aria-label="아래로"${i<ms.length-1?'':' disabled'}>${PC_I.ad}</button></span>`}</div>`;
     as.filter(a=>a.after===m.id).forEach(a=>{h+=askRow(a)})});
@@ -338,7 +338,7 @@ function pc_modsHTML(){const ms=sortedMods();
 VIEWS['plan-camp']=()=>{pc_visit();const mods=pc_mode()==='mods',ph=mods?'':pc_panelHTML();
   return head('캠페인 기획',pc_headR())+`<div class="pc-wrap" data-lay="${esc(pc_lay())}">${mods?pc_modsHTML():`<div class="pc-grid"><div class="pc-left">${pc_phoneHTML(false)}</div><section class="pc-right" id="pcPanel" aria-label="피드백" data-pcg="${pc_hash(ph)}">${ph}</section></div>`}</div>`};
 AFTER['plan-camp']=()=>{const u=pc_ui();
-  if(pc_mode()==='mods'){const slot=$('#pcPv');if(slot&&C()){const pv=pc_pvPane();slot.appendChild(pv);pv.scrollTop=u.pc_mvy||0}}
+  if(pc_mode()==='mods'){const slot=$('#pcPv');if(slot&&C()){const pv=pc_pvPane();slot.appendChild(pv);pv.scrollTop=u.pc_mvy||0;const sr=pv.firstChild&&pv.firstChild.shadowRoot;if(sr)ph_index(sr,pv)}}
   else{pc_pvStop();const fr=$('#pcFrame');if(fr)pc_load(fr,false)}
   pc_listFix(true);pc_focus();
   if(u.pc_jump){const c=document.getElementById('pcth-'+u.pc_jump);if(c)c.scrollIntoView({block:'nearest'})}};
@@ -403,7 +403,7 @@ function pc_wire(fr){const u=pc_ui(),k=fr.dataset.k;let d,w;try{d=fr.contentDocu
   w.addEventListener('pointerdown',block,true);w.addEventListener('mousedown',block,true);
   w.addEventListener('click',e=>pc_click(e,d,w),true);
   w.addEventListener('keydown',pc_key,true);
-  pc_cmSync();pc_pins();
+  pc_cmSync();pc_pins();ph_index(d,w);
   if(u.pc_jump){const id=u.pc_jump;u.pc_jump=null;setTimeout(()=>pc_goPin(id),160)}}
 const pc_isPin=t=>{const el=pc_el(t);return !!(el&&el.closest&&el.closest('#__pcfb .p'))};
 /* 마우스 아래에서 의견을 달 만한 요소 (너무 작은 글자 조각이면 위로) */
@@ -493,7 +493,7 @@ async function pc_upload(file){const c=C();if(!c||!A()||S.ro)return;const big='�
   if(!/<[a-z!]/i.test(html)){toast('HTML 파일(.html)을 올려 주세요');return}
   if(new Blob([html]).size>PC_MAX){toast(big);return}
   if(S.draft&&S.draft.html&&!(await ask('초안을 바꿀까요?',(S.draft.name||'지금 초안')+' → '+file.name,'바꾸기')))return;
-  if(await W.set('samp/'+c.id+'__html',{camp:c.id,html,name:file.name,at:Date.now(),by:pc_who(WHO())}))toast('초안을 올렸어요')}
+  if(await W.set('samp/'+c.id+'__html',{camp:c.id,html,name:file.name,at:Date.now(),by:pc_who(WHO())})){toast('초안을 올렸어요');cf_afterUp(html,c.id)}}
 /* 모듈 구성 미리보기 (shadow root · 화면을 다시 그려도 같은 요소를 다시 붙임) */
 let pc_PV=null,pc_PVsig='',pc_PVstop=null;
 function pc_pvPane(){if(!pc_PV){pc_PV=document.createElement('div');pc_PV.className='pc-pvs'}
@@ -511,7 +511,7 @@ function pc_propsGrp(kind,p){const ps=PROPS[kind]||[];return ps.length?ps.map(([
 function pc_modSheet(m){if(!A())return;const isN=!m;m=m||{kind:'tabs',head:{type:'sub'},tabs:[],min:20,max:40,brandMax:3,props:{}};const h=m.head||{},p=m.props||{},ms=sortedMods();
   const tabsTxt=(m.tabs||[]).map(t=>[t.n,t.hint||'',t.note||''].join(' | ').replace(/( \| )+$/,'')).join('\n'),where=x=>[(x.head||{}).time,x.name].filter(Boolean).join(' ');
   let html=grp(fi('name','이름',m.name)+fse('kind','모듈 유형',m.kind,Object.entries(KINDS).map(([k,v])=>[k,v.n]))+fi('code','모듈 코드',m.code)+(isN?fse('after','넣을 위치 (이 모듈 뒤)',(ms[ms.length-2]||{}).id||'',ms.map(x=>[x.id,where(x)])):''));
-  html+=grp(fse('htype','제목 유형',h.type||'none',HEADS)+fi('htime','시간',h.time)+fi('hlabel','영문 라벨',h.label)+fi('hem','오른쪽 배지',h.em)+fsw('hhot','빨간 띠',h.hot)+fta('htitle','제목',h.title)+fta('hdesc','설명 · *강조*는 빨간 글씨',h.desc)+fi('hwk','주말 문구',h.wk),'제목 영역');
+  html+=grp(fse('htype','제목 유형',h.type||'none',HEADS)+fi('htime','구분 (시간 등)',h.time)+fi('hlabel','영문 라벨',h.label)+fi('hem','오른쪽 배지',h.em)+fsw('hhot','빨간 띠',h.hot)+fta('htitle','제목',h.title)+fta('hdesc','설명 · *강조*는 빨간 글씨',h.desc)+fi('hwk','주말 문구',h.wk),'제목 영역');
   html+=grp(fta('tabs','탭 · 한 줄에 하나 (탭명 | 작성 가이드 | 보조 문구)',tabsTxt,'tall'),'탭','런치 딜은 작성 가이드 자리에 배정 팀, LOOK은 보조 문구 자리에 화보 문구');
   html+=grp(fta('guide','MD 취합 안내',m.guide)+fi('min','탭별 최소',m.min||'','number')+fi('max','탭별 최대',m.max||'','number')+fi('brandMax','브랜드당 최대',m.brandMax||'','number')+fi('folder','이미지 폴더',m.folder)+fi('xl','엑셀 구역 이름 (가져오기용)',m.xl),'MD 취합');
   html+=`<p class="gt">세부 문구</p><div class="grp" id="pcPgrp">${pc_propsGrp(m.kind,p)}</div>`;

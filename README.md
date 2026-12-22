@@ -12,12 +12,13 @@ GitHub Pages로 화면을 올리고, 데이터는 Firebase(Firestore)에 저장�
 | page.js | 기획전 페이지 만들기 (미리보기 · HTML 내보내기) |
 | core.js | 공통: 권한 · 메뉴 · MD 노출 설정 · 팀 칩 · 서식 편집기 · 팝업 · 저장 |
 | cal.js | 진행 단계 · 일정 캘린더 (새 기획전은 12단계, 1월 HiHi 2027!은 MD 인터뷰 포함 13단계 그대로) |
-| v-today.js | 투데이 (캘린더 · 밀린 일 · 새 피드백) |
+| v-today.js | 투데이 (캘린더 · 밀린 일 · 진행 단계 · 피드백 + 테마 기본 정보) |
 | v-plan.js | 캠페인 기획 (HTML 초안 · 피드백 · 모듈 구성) |
-| v-theme.js | 테마 기본 정보 · 보고 자료 |
+| v-theme.js | 테마 기본 정보 (투데이 안) · 메모 |
 | v-ref.js | 모듈 레퍼런스 (과거 기획전 모듈 캡처 → 누르면 예시 기획전) · 기획전 히스토리 |
 | img/ref/ | 모듈 레퍼런스 캡처 이미지 (파일 이름 = 모듈 코드) |
 | v-collect.js | 취합 (상품 · 혜택 · 라이브 · 이벤트 · 내 항목) · 검색 |
+| v-form.js | 취합 기본 양식 · 화면(HTML)에서 양식 자동 만들기 · 바로 편집 · 화면 보며 등록 · 휴대폰 스크롤 막대와 구성 바로가기 |
 | v-slots.js | 편성 |
 | firestore.rules | 데이터 접근 규칙 (Firebase 콘솔에 붙여 넣기) |
 | firebase.json | Firebase Hosting을 쓸 때만 필요 |

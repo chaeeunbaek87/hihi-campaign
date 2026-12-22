@@ -208,7 +208,7 @@ const co_orph=(m,t)=>!(m.tabs&&m.tabs.length?m.tabs:[{n:'전체'}]).some(x=>x.n=
 /* 탭 하나에 필요한 최소 개수 (목표 미달 판단) */
 function co_tmin(m,t){const k=ct(m);if(co_orph(m,t))return 0;if(k==='deal'||k==='pick')return 1;if(k==='look')return /추가/.test(t.n)?0:3;if(k==='product')return m.kind==='rank'?(m.max||5):(m.min||0);return 0}
 function co_sub(m){const T=m.tabs||[];switch(ct(m)){case 'look':return `LOOK ${T.filter(t=>!/추가/.test(t.n)).length}개 · 브랜드 1개 + 상품 3개`;case 'deal':return `${T.length}일 · 일자별 1개 + 예비`;case 'pick':return `대표 상품 ${T.length}개`;case 'banner':return '기획전 배너 · 이미지';
-  default:return m.kind==='rank'?`탭 ${T.length}개 · TOP ${m.max||5}`:`탭 ${T.length}개${m.min?` · 탭별 ${m.min}-${m.max}개`:''}`}}
+  default:return m.kind==='rank'?`탭 ${T.length}개 · TOP ${m.max||5}`:`탭 ${T.length}개${m.min?` · 탭별 ${m.min}개 이상`:''}`}}
 function co_rowTxt(r,k){const f=r.f||{},j=(a,s)=>a.filter(Boolean).join(s);switch(k){
   case 'banner':return [f.title||'행사명 없음',j([f.cid&&'ID '+f.cid,f.body,f.period],' · ')];
   case 'deal':return [j([f.rank,j([f.brand,f.name],' ')],' · '),j([f.code,f.price&&(won(f.price)+' → '+(won(f.deal)||'-')),f.qty&&f.qty+'개'],' · ')];
@@ -224,14 +224,19 @@ let co_gn=0,co_meAt=0,co_XL=null;
 const co_gid=key=>co_GK[key]||(co_GK[key]='g'+(++co_gn));
 function co_dr(key){const D=S.ui.co_draft||(S.ui.co_draft={});return D[key]||(D[key]={e:{},n:[],open:false})}
 const co_newRow=()=>({k:co_id(''),f:{},memo:''});
-function co_ctx(key,m,o){const gid=co_gid(key),g={gid,key,m,tab:o.tab==null?null:o.tab,tabCol:!!o.tabCol,allowNew:!!o.allowNew,rows:o.rows};co_GI[gid]=g;return g}
-/* 새 행 입력칸: MD는 기본으로 보이고, 관리자 · 담당자는 '직접 추가'를 눌렀을 때만 */
-const co_showNew=g=>g.allowNew&&!S.ro&&(A()?!!co_dr(g.key).open:canW());
+function co_ctx(key,m,o){const gid=co_gid(key),g={gid,key,m,t:o.t||null,tab:o.tab==null?null:o.tab,tabCol:!!o.tabCol,allowNew:!!o.allowNew,rows:o.rows};co_GI[gid]=g;return g}
+/* 새 행 입력칸: 엑셀처럼 처음부터 빈 줄이 깔려 있음 (탭별 40줄) */
+const co_showNew=g=>g.allowNew&&!S.ro&&(A()||canW());
 const co_cols=g=>[...(g.tabCol?[['tab',ct(g.m)==='deal'?'일자':'탭','tab']]:[]),...co_F(g.m),['memo','메모']];
 const co_first=g=>{const cs=co_cols(g);return (cs.find(c=>c[2]!=='ox'&&c[2]!=='sel'&&c[2]!=='tab')||cs[0])[0]};
 /* 새 행 x.sv = 저장 중 (화면에서 잠시 숨김: 저장된 행과 겹쳐 보이지 않게) */
 const co_nv=d=>d.n.filter(x=>!x.sv);
-function co_pad(g){const d=co_dr(g.key),F=co_F(g.m);while(co_nv(d).length<3)d.n.push(co_newRow());if(co_has(F,d.n[d.n.length-1].f))d.n.push(co_newRow())}
+/* 줄 수를 양식에 맞춤 · 저장된 항목이 늘면 남는 빈 줄은 뺌 (행 추가로 만든 줄 kp는 그대로) */
+const co_free=g=>ct(g.m)==='product'&&g.m.kind!=='rank';
+function co_pad(g){const d=co_dr(g.key),F=co_F(g.m),n=g.rows().length,want=g.tabCol?0:Math.max(cf_ln(g.m,g.tab)-n,co_free(g)?1:0),bl=x=>!x.kp&&!x.sv&&!co_has(F,x.f)&&!String(x.memo||'').trim();
+  while(co_nv(d).length<want)d.n.push(co_newRow());
+  while(co_nv(d).length>want&&bl(d.n[d.n.length-1])&&(!co_free(g)||d.n.length<2||!co_has(F,d.n[d.n.length-2].f)))d.n.pop();
+  if(co_free(g)&&d.n.length&&co_has(F,d.n[d.n.length-1].f))d.n.push(co_newRow())}
 /* 저장값 + 입력 중인 값 */
 function co_eff(g){const d=co_dr(g.key),F=co_F(g.m);
   const ex=g.rows().map(r=>{const e=d.e[r.id]||{},f={...(r.f||{})};F.forEach(([k,,t])=>{if(k in e)f[k]=co_norm(t,k,e[k])});return {id:r.id,f}});
@@ -265,35 +270,37 @@ function co_cell(g,rid,c,v,ed,cls,ttl){const [k,l,t,opt]=c,tt=ttl?` title="${esc
   if(t==='ox'||t==='sel'||t==='tab'){const os=t==='ox'?[['','–'],['O','있음'],['X','없음']]:t==='tab'?(g.T||[]).map(x=>[x,x]):[['','–'],...String(opt||'').split(',').map(s=>[s,s])];
     return `<td class="${cls}"${tt}><select ${at}>${os.some(o=>o[0]===v)?'':`<option value="${esc(v)}" selected>${esc(v)}</option>`}${os.map(([a,b])=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`).join('')}</select></td>`}
   return `<td class="${cls}${t==='num'?' num':''}"${tt}><input ${at} value="${esc(v)}"${t==='num'?' inputmode="numeric"':''} spellcheck="false" autocomplete="off"></td>`}
-function co_row(g,r,i,cols,V,hl){const d=co_dr(g.key),e=d.e[r.id]||{},ed=!S.ro&&canEditRow(r),f=r.f||{},nw=isNew(r),chg=r.chg||[],staff=A();
+function co_row(g,r,i,cols,V,hl,cat){const d=co_dr(g.key),e=d.e[r.id]||{},ed=!S.ro&&canEditRow(r),f=r.f||{},nw=isNew(r),chg=r.chg||[],staff=A();
   const cells=cols.map(c=>{const k=c[0],sv=k==='memo'?(r.memo||''):k==='tab'?(r.tab||''):(f[k]==null?'':f[k]),has=ed&&(k in e),ch=chg.includes(k);
     const cls=[V.bad.has(r.id+'|'+k)?'bad':'',has?'co-dirty':'',ch?'co-chg':''].filter(Boolean).join(' ');
     return co_cell(g,r.id,c,has?e[k]:sv,ed,cls,ch?`이전: ${(r.prev||{})[k]||'(비어 있음)'}${r.ed?' · '+r.ed:''}`:'')}).join('');
   const who=g.tabCol?'':(!staff&&isMine(r)?'나':([r.team,r.name].filter(Boolean).join(' ')||(r.src==='xlsx'?'엑셀':''))),when=tAgo(r.upd||r.at);
   const bds=(r.late?'<span class="bd r">마감 후</span>':'')+(nw?`<span class="bd a">${chg.length?'수정됨':'새 항목'}</span>`:'')+(!staff&&r.set?'<span class="bd k">세팅 완료</span>':'');
   const ac=(staff?`<button type="button" class="co-ck${r.set?' on':''}" data-a="coRowSet" data-id="${esc(r.id)}" title="세팅 완료" aria-label="세팅 완료" aria-pressed="${!!r.set}">${IC.check}</button>`:'')+(ed?`<button type="button" class="co-x" data-a="coRowDel" data-id="${esc(r.id)}" title="삭제" aria-label="삭제">${IC.x}</button>`:'');
-  return `<tr data-row="${esc(r.id)}" class="${[nw?'new':'',hl===r.id?'co-hl':''].filter(Boolean).join(' ')}"><td class="n">${i+1}</td>${cells}<td class="au" title="${esc([who,when].filter(Boolean).join(' · '))}">${who?`<span>${esc(who)}</span> `:''}<small>${esc(when)}</small>${bds}</td><td class="ac">${ac}</td></tr>`}
-function co_newTr(g,x,cols,V){const rid='n:'+x.k;
+  return `<tr data-row="${esc(r.id)}" class="${[nw?'new':'',hl===r.id?'co-hl':''].filter(Boolean).join(' ')}"><td class="n">${i+1}</td>${cat||''}${cells}<td class="au" title="${esc([who,when].filter(Boolean).join(' · '))}">${who?`<span>${esc(who)}</span> `:''}<small>${esc(when)}</small>${bds}</td><td class="ac">${ac}</td></tr>`}
+function co_newTr(g,x,cols,V,no,cat){const rid='n:'+x.k;
   const cells=cols.map(c=>{const k=c[0],v=k==='memo'?(x.memo||''):(x.f[k]==null?'':x.f[k]);return co_cell(g,rid,c,v,true,[V&&V.bad.has(rid+'|'+k)?'bad':'',String(v).trim()?'co-dirty':''].filter(Boolean).join(' '),'')}).join('');
-  return `<tr data-row="${rid}" class="co-n"><td class="n">+</td>${cells}<td class="au"></td><td class="ac"><button type="button" class="co-x" data-a="coNewDel" data-gid="${g.gid}" data-n="${esc(x.k)}" title="행 지우기" aria-label="행 지우기">${IC.x}</button></td></tr>`}
+  return `<tr data-row="${rid}" class="co-n"><td class="n">${no||g.rows().length+co_nv(co_dr(g.key)).indexOf(x)+1}</td>${cat||''}${cells}<td class="au"></td><td class="ac"><button type="button" class="co-x" data-a="coNewDel" data-gid="${g.gid}" data-n="${esc(x.k)}" title="행 지우기" aria-label="행 지우기">${IC.x}</button></td></tr>`}
 function co_table(g){const d=co_dr(g.key),cols=co_cols(g),staff=A(),rs=g.rows(),showN=co_showNew(g);if(showN)co_pad(g);
   g.T=g.tabCol?modTabs(g.m).map(t=>t.n):[];
   const V=co_valid(g),h0=S.ui.co_hl,hl=h0&&Date.now()-h0.t<3500?h0.id:'';
-  const ws=[44,...cols.map(c=>co_W[c[0]]||150),g.tabCol?130:staff?200:120,staff?66:42];
+  const T0=!g.tabCol&&g.t?g.t:null,ct0=T0?cf_cat(g.m,T0):'';let cf=ct0;const once=()=>{const x=cf;cf='';return x};
+  const nar=T0&&cf_on()&&innerWidth<1700?{brand:104,code:106,name:186,promo:132,img:76}:{};
+  const ws=[44,...(T0?[nar.brand?96:116]:[]),...cols.map(c=>nar[c[0]]||co_W[c[0]]||150),g.tabCol?130:staff?200:120,staff?66:42];
   let h=`<table class="co-grid" style="width:${ws.reduce((a,b)=>a+b,0)}px"><colgroup>${ws.map(w=>`<col style="width:${w}px">`).join('')}</colgroup>`;
-  h+=`<thead><tr><th class="n">No.</th>${cols.map(([,l])=>`<th title="${esc(l)}">${esc(co_lb(l))}</th>`).join('')}<th>${g.tabCol?'상태':'작성'}</th><th class="ac">${staff?'세팅':''}</th></tr></thead><tbody>`;
-  rs.forEach((r,i)=>{h+=co_row(g,r,i,cols,V,hl)});
-  if(showN)co_nv(d).forEach(x=>{h+=co_newTr(g,x,cols,V)});
-  if(!rs.length&&!showN)h+=`<tr class="co-emp"><td colspan="${cols.length+3}">아직 작성된 항목이 없어요</td></tr>`;
+  h+=`<thead><tr><th class="n">No.</th>${T0?`<th>${cf_catL(g.m)}</th>`:''}${cols.map(([,l])=>`<th title="${esc(l)}">${esc(co_lb(l))}</th>`).join('')}<th>${g.tabCol?'상태':'작성'}</th><th class="ac">${staff?'세팅':''}</th></tr></thead><tbody>`;
+  if(showN&&T0&&cf_ex(g.m,'brand')!==null)h+=`<tr class="co-ex"><td class="n">예시</td>${once()}${cols.map(c=>`<td title="${esc(cf_ex(g.m,c[0]))}">${esc(cf_ex(g.m,c[0]))}</td>`).join('')}<td></td><td class="ac"></td></tr>`;
+  rs.forEach((r,i)=>{h+=co_row(g,r,i,cols,V,hl,once())});
+  if(showN)co_nv(d).forEach((x,i)=>{h+=co_newTr(g,x,cols,V,rs.length+i+1,once())});
+  if(!rs.length&&!showN)h+=`<tr class="co-emp"><td colspan="${cols.length+(T0?4:3)}">아직 작성된 항목이 없어요</td></tr>`;
   return h+'</tbody></table>'}
 /* 표 한 덩어리: 위 줄(작성자 · 도구) · 경고 · 표 · 아래 저장 줄 */
 function co_grid(g,o){o=o||{};const d=co_dr(g.key),staff=A(),showN=co_showNew(g),D=co_dirtyOf(g),V=co_valid(g),busy=!!co_busy[g.gid];
   const canEd=!S.ro&&(showN||(staff&&g.allowNew)||g.rows().some(r=>canEditRow(r)));
-  let l='';
-  if(staff){if(g.allowNew&&!S.ro)l=`<button type="button" class="lk co-add" data-a="coOpenNew" data-gid="${g.gid}">${d.open?'직접 추가 닫기':IC.plus+'직접 추가'}</button>`}
-  else if(showN&&ME()){const me=ME();l=`<span class="co-me"><b>${esc(me.team)} ${esc(me.name)}</b> 님으로 작성 중 · <button type="button" class="lk" data-a="me">변경</button></span>`}
+  let l=o.left||'';
+  if(!staff&&showN&&ME()){const me=ME();l+=`<span class="co-me"><b>${esc(me.team)} ${esc(me.name)}</b> 님으로 작성 중 · <button type="button" class="lk" data-a="me">변경</button></span>`}
   const r=o.tools||'',top=l||r?`<div class="co-gt"><div class="co-gl">${l}</div><div class="co-gr">${r}</div></div>`:'';
-  const bar=canEd?`<div class="co-bar" data-cobar="${g.gid}"${staff&&!showN&&!D.n?' hidden':''}>${showN?`<button type="button" class="lk co-add" data-a="coAddRow" data-gid="${g.gid}">${IC.plus}행 추가</button>${staff?'':'<span class="co-tip">엑셀에서 복사해 붙여 넣을 수 있어요</span>'}`:''}<span class="co-sp"></span><button type="button" class="lk co-rv" data-a="coRevert" data-gid="${g.gid}"${D.n&&!busy?'':' hidden'}>되돌리기</button><button type="button" class="co-save" data-a="coSave" data-gid="${g.gid}"${D.n&&!busy?'':' disabled'}>${busy?'저장 중':D.n?'저장 '+D.n:'저장'}</button></div>`:'';
+  const bar=canEd?`<div class="co-bar" data-cobar="${g.gid}"${staff&&!showN&&!D.n?' hidden':''}>${showN?`<button type="button" class="lk co-add" data-a="coAddRow" data-gid="${g.gid}">${IC.plus}행 추가</button><span class="co-tip">엑셀에서 복사해 붙여 넣을 수 있어요</span>`:''}<span class="co-sp"></span><button type="button" class="lk co-rv" data-a="coRevert" data-gid="${g.gid}"${D.n&&!busy?'':' hidden'}>되돌리기</button><button type="button" class="co-save" data-a="coSave" data-gid="${g.gid}"${D.n&&!busy?'':' disabled'}>${busy?'저장 중':D.n?'저장 '+D.n:'저장'}</button></div>`:'';
   return `<div class="co-gs">${top}<div class="warn co-warn" data-cowarn="${g.gid}"${V.warn.length?'':' hidden'}>${V.warn.map(esc).join('<br>')}</div><div class="co-gw gx" data-cogw="${g.gid}">${co_table(g)}</div>${bar}</div>`}
 /* 입력하는 동안에는 전체를 다시 그리지 않으므로 저장 버튼 · 경고만 직접 고침 */
 function co_sync(g){const bar=document.querySelector(`[data-cobar="${g.gid}"]`);if(!bar)return;const D=co_dirtyOf(g),b=bar.querySelector('.co-save'),rv=bar.querySelector('.co-rv'),busy=!!co_busy[g.gid];
@@ -313,14 +320,14 @@ function co_onInput(el){const g=co_GI[el.dataset.g];if(!g)return;const rid=el.da
   const isN=rid.startsWith('n:'),td=el.parentNode;if(td&&td.classList)td.classList.toggle('co-dirty',isN?!!String(el.value).trim():f in (co_dr(g.key).e[rid]||{}));
   if(isN)co_grow(g,rid);co_sync(g);co_check(g)}
 /* 마지막 빈 행에 쓰기 시작하면 아래에 빈 행 하나를 더 붙임 */
-function co_grow(g,rid){const d=co_dr(g.key),x=d.n[d.n.length-1];if(!x||'n:'+x.k!==rid||!co_has(co_F(g.m),x.f))return;const y=co_newRow();d.n.push(y);
+function co_grow(g,rid){if(!co_free(g)&&!g.m.id.startsWith('_'))return;const d=co_dr(g.key),x=d.n[d.n.length-1];if(!x||'n:'+x.k!==rid||!co_has(co_F(g.m),x.f))return;const y=co_newRow();d.n.push(y);
   const tb=document.querySelector(`[data-cogw="${g.gid}"] tbody`);if(tb){const em=tb.querySelector('.co-emp');if(em)em.remove();tb.insertAdjacentHTML('beforeend',co_newTr(g,y,co_cols(g),null))}}
 function co_cells(gid){const w=document.querySelector(`[data-cogw="${gid}"]`);return w?[...w.querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('[data-f]')]).filter(a=>a.length):[]}
 /* Enter · ↑↓ 위아래, Tab 좌우 (끝에서 새 행) */
 function co_go(el,dr,dc){const gid=el.dataset.g,g=co_GI[gid];let M=co_cells(gid),ri=M.findIndex(a=>a.includes(el));if(ri<0)return false;let ci=M[ri].indexOf(el);
   if(dc){ci+=dc;if(ci>=M[ri].length){ci=0;ri++}else if(ci<0){ri--;if(ri<0)return false;ci=M[ri].length-1}}else ri+=dr;
   if(ri<0)return false;
-  if(ri>=M.length){if(!g||!co_showNew(g))return false;const y=co_newRow();co_dr(g.key).n.push(y);const tb=el.closest('tbody');if(tb)tb.insertAdjacentHTML('beforeend',co_newTr(g,y,co_cols(g),null));M=co_cells(gid);if(ri>=M.length)return false}
+  if(ri>=M.length){if(!g||!co_showNew(g))return false;const y=co_newRow();y.kp=1;co_dr(g.key).n.push(y);const tb=el.closest('tbody');if(tb)tb.insertAdjacentHTML('beforeend',co_newTr(g,y,co_cols(g),null));M=co_cells(gid);if(ri>=M.length)return false}
   const row=M[ri],tg=dc?row[Math.min(ci,row.length-1)]:(row.find(x=>x.dataset.f===el.dataset.f)||row[Math.min(ci,row.length-1)]);
   if(!tg)return false;tg.focus();if(tg.select)tg.select();tg.scrollIntoView({block:'nearest',inline:'nearest'});return true}
 /* 엑셀 복사 내용 (탭 · 줄바꿈, 따옴표로 감싼 칸 포함) → 2차원 배열 */
@@ -380,24 +387,23 @@ async function co_save(gid){const g=co_GI[gid];if(!g||co_busy[gid])return;const 
   co_blur();sched()}
 
 /* ───────── 모듈 화면 조각 ───────── */
+/* 표 위 안내: 엑셀의 ■ 제목 · 안내 · 이미지 업로드 경로 그대로 */
 function co_guide(m){const staff=A(),real=m.id[0]!=='_',fd=(m.folder||co_F(m).some(x=>x[2]==='ox'))?fullFolder(m):'';
-  const ms=real&&staff?`<div class="co-ms"><span>모듈 세팅</span><button type="button" class="pill${m.set?' k':''}" data-a="coModSet" data-id="${esc(m.id)}">${m.set?'완료됨':'완료로 표시'}</button></div>`:'';
-  const inner=(m.guide?`<p class="co-gp">${esc(m.guide)}</p>`:'')+(fd?`<div class="path"><code>${esc(fd)}</code><button type="button" class="pill" data-a="coPath" data-id="${esc(m.id)}">복사</button></div>`:'')+ms+(!staff&&m.set?'<p class="note">세팅이 끝난 모듈이에요</p>':'');
-  return inner?`<div class="box co-gd">${inner}</div>`:''}
+  const ms=real&&staff?`<button type="button" class="co-mb${m.set?' k':''}" data-a="coModSet" data-id="${esc(m.id)}">${m.set?'세팅 완료됨':'세팅 완료로 표시'}</button>`:'';
+  const inner=(real?`<div class="cf-gh"><h2>${esc([modTime(m),m.name].filter(Boolean).join(' '))}${m.sub?`<small>${esc(m.sub)}</small>`:''}</h2>${ms}</div>`:'')+(m.guide?`<p>${esc(m.guide)}</p>`:'')+(fd?`<div class="cf-pt"><span>이미지 업로드</span><code title="${esc(fd)}">${esc(fd)}</code><button type="button" class="co-mb" data-a="coPath" data-id="${esc(m.id)}">복사</button></div>`:'')+(!staff&&m.set?'<p class="note">세팅이 끝난 모듈이에요</p>':'');
+  return inner?`<div class="cf-gd">${inner}</div>`:''}
 function co_talk(topic,first){const ms=S.talk.filter(x=>x.topic===topic).sort(co_byAt);
   return sh('문의 · 소통',S.ro?'':`<button type="button" class="lk b" data-a="talkNew" data-k="${esc(topic)}">남기기</button>`,first)+(ms.length?`<div class="msgs">${ms.map(x=>`<div class="msg${S.uid&&x.uid===S.uid?' mine':x.adm?' adm':''}"><small>${esc([x.team,x.name].filter(Boolean).join(' '))} · ${tAgo(x.at)}</small><p>${esc(x.text)}</p></div>`).join('')}</div>`:'<p class="note">아직 메시지가 없어요</p>')}
 /* 모듈 한 개: 탭 · 탭 현황 · 입력 표 (왼쪽) + 안내 · 이미지 경로 · 문의 (오른쪽) */
 function co_body(m){const T=modTabs(m),ti=co_tabI(m),t=T[ti],all=co_rowsOf(m.id),staff=A(),k=ct(m);
-  const g=co_ctx(m.id+'|'+t.n,m,{tab:t.n,allowNew:!co_orph(m,t),rows:()=>co_rowsOf(m.id,t.n).sort(co_byAt)}),rs=g.rows();
+  const g=co_ctx(m.id+'|'+t.n,m,{tab:t.n,t,allowNew:!co_orph(m,t),rows:()=>co_rowsOf(m.id,t.n).sort(co_byAt)}),rs=g.rows();
   let main='';
   if(T.length>1)main+=`<div class="chips co-chips" role="tablist">${T.map((x,i)=>{const n=all.filter(r=>r.tab===x.n).length,mn=co_tmin(m,x);return `<button type="button" role="tab" aria-selected="${i===ti}" class="chip${i===ti?' on':''}" data-a="coTab" data-id="${esc(m.id)}" data-i="${i}">${esc(x.n)}<i class="${mn&&n<mn?'lo':''}">${n}</i>${co_dn(m.id+'|'+x.n)?'<em class="co-dot" title="저장 전"></em>':''}</button>`}).join('')}</div>`;
-  const mn=co_tmin(m,t),mx=m.max||0,n=rs.length,tg=k==='deal'||k==='pick'?'1':(m.min||mx)?(m.min&&mx&&m.min!==mx?m.min+'-'+mx:String(m.min||mx)):mn?String(mn):'';
-  main+=`<div class="co-ti"><span><b>${esc(t.n)}</b>${t.hint?`<span class="co-hint">${esc(t.hint)}</span>`:''}</span><span class="co-tn"><b class="${mn&&n<mn?'r':''}">${n}</b>${tg?' / '+tg+'개':'개'}</span></div>`;
-  if(tg)main+=`<div class="pg"><i class="${mn&&n<mn?'r':''}" style="width:${Math.min(100,n/(mx||mn||1)*100)}%"></i></div>`;
+  const mn=co_tmin(m,t),mx=m.max||0,n=rs.length,tg=mn?(k==='product'&&m.kind!=='rank'?`개 · ${mn}개 이상`:` / ${mn}개`):'';
+  const left=`<span class="co-tn"><b class="${mn&&n<mn?'r':''}">${n}</b>${tg||'개'}</span>`;
   const tools=staff?(rs.some(r=>!r.set)?`<button type="button" class="pill" data-a="coSetTab" data-id="${esc(m.id)}">이 탭 세팅 완료</button>`:'')+(all.some(isNew)?`<button type="button" class="pill" data-a="coSeen" data-id="${esc(m.id)}">모두 확인</button>`:'')+`<button type="button" class="pill" data-a="coTsv" data-id="${esc(m.id)}">표 복사</button>`:'';
-  main+=co_grid(g,{tools});
-  const gd=co_guide(m);
-  return `<div class="mdetail co-md"><div class="co-main">${main}</div><aside class="maside">${gd}${co_talk(m.id,!gd)}</aside></div>`}
+  main+=co_grid(g,{tools,left});
+  return `${co_guide(m)}<div class="co-main">${main}</div>${co_talk(m.id)}`}
 
 /* ───────── 상품 (목록) ───────── */
 /* 제작 정보: 디자인 초안 → 콘텐츠 ID → 미리보기 (페이지 제작 순서) */
@@ -418,39 +424,45 @@ function co_mdTop(){const c=C(),di=dueInfo(c),mine=S.rows.filter(isMine).length,
   let h=`<div class="box due co-due2${di.r?' r':''}"><div><b>${esc(di.t)}</b><br><span>${esc(di.s)}</span></div><div class="co-dr">${di.n!=null&&di.n>=0?`<span class="dn">${dlabel(di.n)}</span>`:''}${routeOK('collect-mine')?`<button type="button" class="co-mb" data-a="go" data-t="collect-mine">내 항목 ${mine}</button>`:''}</div></div>`;
   if(nt)h+=`<div class="co-nt"><span class="bd k">공지</span><p>${esc(nt.text)}</p><small>${tAgo(nt.at)}</small></div>`;
   return h}
-function co_trow(m,tm){const rs=co_rowsOf(m.id),T=modTabs(m),nw=rs.filter(isNew).length,lt=rs.filter(r=>r.late).length,sd=rs.filter(r=>r.set).length,staff=A();
+function co_trow(m,tm,first){const rs=co_rowsOf(m.id),T=modTabs(m),nw=rs.filter(isNew).length,lt=rs.filter(r=>r.late).length,sd=rs.filter(r=>r.set).length,staff=A(),ph=cf_on();
   let goal=0,short=0;const tks=T.map(t=>{const n=rs.filter(r=>r.tab===t.n).length,mn=co_tmin(m,t);goal+=mn;if(mn&&n<mn)short++;return `<span class="co-tk${mn&&n<mn?' lo':''}">${esc(t.n)} <b>${n}</b></span>`});
   const tk=tks.length>8?tks.slice(0,8).join('')+`<span class="co-tk">+${tks.length-8}</span>`:tks.join(''),dn=co_dn(m.id+'|'),mine=staff?0:rs.filter(isMine).length;
-  const st=(nw?`<span class="bd r">새 ${nw}</span>`:'')+(!rs.length?'<span class="bd">미접수</span>':short?`<span class="bd">미달 탭 ${short}</span>`:'')+(lt?`<span class="bd r">마감 후 ${lt}</span>`:'')+(m.set?'<span class="bd k">세팅 완료</span>':'')+(mine?`<span class="bd a">내 항목 ${mine}</span>`:'')+(dn?`<span class="bd co-bdd">저장 전 ${dn}</span>`:'');
-  return `<tr data-a="openMod" data-id="${esc(m.id)}" role="button" tabindex="0"><td class="mono">${esc(tm)}</td><td><b>${esc(m.name)}</b><small class="co-k">${esc(co_sub(m))}</small></td><td>${m.code?`<span class="co-code">${esc(m.code)}</span>`:`<span class="co-none">${staff?'확인 필요':'–'}</span>`}</td><td><div class="co-tks">${tk}</div></td><td class="r"><span class="co-cnt"><b>${rs.length}</b>${goal?' / '+goal:''}</span>${goal?`<span class="co-mini"><i class="${rs.length<goal?'r':''}" style="width:${Math.min(100,Math.round(rs.length/goal*100))}%"></i></span>`:''}</td><td class="r mono">${rs.length?Math.round(sd/rs.length*100)+'%':'–'}</td><td class="st">${st}</td><td class="c">${IC.chev}</td></tr>`}
-function co_mtable(){let tm='',body='';sortedMods().forEach(m=>{const hh=m.head||{};if(hh.time)tm=hh.time;if(!ct(m)||m.kind==='live')return;body+=co_trow(m,tm)});
-  return `<div class="co-mtw"><table class="rt mods co-mt"><thead><tr><th style="width:64px">시간</th><th>모듈</th><th style="width:140px">디자인 모듈</th><th>탭 구성</th><th class="r" style="width:96px">접수</th><th class="r" style="width:64px">세팅</th><th style="width:180px">상태</th><th style="width:30px"></th></tr></thead><tbody>${body}</tbody></table></div>`}
-function co_mlist(){let tm='',lab='',out='',last='',grp='';
+  const st=(nw?`<span class="bd r">새 ${nw}</span>`:'')+(!rs.length?'<span class="bd">미접수</span>':short?`<span class="bd">미달 탭 ${short}</span>`:'')+(lt?`<span class="bd r">마감 후 ${lt}</span>`:'')+(m.set?'<span class="bd k">세팅 완료</span>':sd?`<span class="bd k">세팅 ${Math.round(sd/rs.length*100)}%</span>`:'')+(mine?`<span class="bd a">내 항목 ${mine}</span>`:'')+(dn?`<span class="bd co-bdd">저장 전 ${dn}</span>`:'');
+  return `<tr class="${first?'g0':''}" data-a="openMod" data-id="${esc(m.id)}" role="button" tabindex="0"><td class="sec">${first?esc(tm):''}</td><td><b>${esc(m.name)}</b><small class="co-k">${esc(ph?(m.kind==='look'?'브랜드 1개 + 상품 3개':m.code||''):co_sub(m))}</small></td>${ph?'':`<td>${m.code?`<span class="co-code">${esc(m.code)}</span>`:`<span class="co-none">${staff?'확인 필요':'–'}</span>`}</td>`}<td><div class="co-tks">${tk}</div></td><td class="r"><span class="co-cnt"><b>${rs.length}</b>${goal?' / '+goal:''}</span>${goal?`<span class="co-mini"><i class="${rs.length<goal?'r':''}" style="width:${Math.min(100,Math.round(rs.length/goal*100))}%"></i></span>`:''}</td><td class="st">${st}</td><td class="c">${IC.chev}</td></tr>`}
+function co_mtable(){let last=null,body='';const sec=modSecs();co_mods().forEach(m=>{const s=sec[m.id]||'';body+=co_trow(m,s,s!==last);last=s});
+  return `<div class="co-mtw"><table class="rt mods co-mt"><thead><tr><th style="width:76px">구분</th><th>모듈</th>${cf_on()?'':'<th style="width:140px">디자인 모듈</th>'}<th>탭별 수집</th><th class="r" style="width:92px">접수</th><th style="width:${cf_on()?118:180}px">상태</th><th style="width:30px"></th></tr></thead><tbody>${body}</tbody></table></div>`}
+function co_mlist(){let tm='',lab='',out='',last='',grp='';const sec=modSecs();
   const flush=()=>{if(grp)out+=`<p class="gl">${esc(last||'상단')}</p><div class="alist">${grp}</div>`;grp=''};
-  sortedMods().forEach(m=>{const hh=m.head||{};if(hh.time)tm=hh.time;if(hh.type==='chapter')lab=[hh.time,hh.label].filter(Boolean).join(' ');if(!ct(m)||m.kind==='live')return;if(lab!==last){flush();last=lab}
+  sortedMods().forEach(m=>{tm=lab=sec[m.id]||'';if(!ct(m)||m.kind==='live')return;if(lab!==last){flush();last=lab}
     const rs=co_rowsOf(m.id),nw=rs.filter(isNew).length,lt=rs.filter(r=>r.late).length;
     grp+=`<button type="button" class="ar" data-a="openMod" data-id="${esc(m.id)}">${modIco(m,tm)}<span><span class="t">${esc(m.name)}</span><span class="s">${esc([m.code,co_sub(m)].filter(Boolean).join(' · '))}</span><span class="bds">${nw?`<span class="bd r">새 ${nw}</span>`:''}${lt?`<span class="bd r">마감 후 ${lt}</span>`:''}${m.set?'<span class="bd k">세팅 완료</span>':''}</span></span><span class="r"><b style="font-size:17px">${rs.length}</b>${IC.chev}</span></button>`});
   flush();return out}
 function co_asks(){const as=[...S.asks].sort((a,b)=>(b.at||0)-(a.at||0));if(!as.length)return '';
   return sh(`모듈 추가 제안 ${as.length}`,A()&&routeOK('plan-camp')?'<button type="button" class="lk" data-a="go" data-t="plan-camp">캠페인 기획에서 보기</button>':'')+`<div class="co-asks">${as.map(a=>`<div class="co-ask"><span class="co-ai">${IC.plus}</span><div><b>${esc(a.title||'제목 없음')}</b><small>${esc([[a.team,a.name].filter(Boolean).join(' '),(KINDS[a.kind]||{}).n,a.note].filter(Boolean).join(' · '))}</small></div><span class="bd${a.st==='반영'?' k':a.st==='보류'?'':' a'}">${esc(!a.st||a.st==='검토'?'검토 중':a.st)}</span></div>`).join('')}</div>`}
-function co_list(){const c=C(),staff=A();let right='';
-  if(staff&&!S.ro)right=`<button type="button" class="pill" data-a="coXlsx">엑셀 가져오기</button><button type="button" class="pill" data-a="coTsvAll">전체 표 복사</button><button type="button" class="pill" data-a="talkNew" data-k="_notice">공지</button>`+(ADM()?`<button type="button" class="pill${c.lock?' k':''}" data-a="coLock">${c.lock?'잠금 해제':'취합 잠그기'}</button>`:'');
-  else if(!staff&&canW())right=`<button type="button" class="pill" data-a="coAskNew">모듈 추가 제안</button>`;
-  let h=head('상품',right)+co_info();
-  if(S.ro)h+='<p class="err">보기 전용이에요</p>';
-  if(!S.got.mods||!S.got.rows)return h+'<p class="empty">불러오는 중이에요</p>';
-  h+=staff?co_stats():co_mdTop();
-  if(!co_mods().length)return h+'<p class="empty">취합할 모듈이 없어요</p>'+co_asks();
-  return h+(DESK.matches?co_mtable():co_mlist())+co_asks()}
+/* 목록 · 상세를 머리 / 위 / 본문으로 나눠 돌려줌 (왼쪽 화면은 그대로 두고 나머지만 바꾸려고) */
+const co_phBtn=()=>cf_can()&&!cf_on()?'<button type="button" class="pill" data-a="cfPh">화면 보며 등록</button>':'';
+function co_parts(){if(S.view&&S.view.t==='mod'){const m=modById(S.view.id);if(m&&m.id[0]!=='_'&&ct(m)&&m.kind!=='live')return co_detail(m)}return co_list()}
+function co_list(){const c=C(),staff=A(),e=cf_E(),ed=e&&!e.only,has=co_all().length>0;let right='';
+  if(ed)right='';
+  else if(staff&&!S.ro)right=co_phBtn()+(has?'<button type="button" class="pill" data-a="cfEdit">편집</button><button type="button" class="pill" data-a="coXlsx">엑셀 가져오기</button><button type="button" class="pill" data-a="coTsvAll">전체 표 복사</button>':'')+`<button type="button" class="pill" data-a="talkNew" data-k="_notice">공지</button>`+(ADM()?`<button type="button" class="pill${c.lock?' k':''}" data-a="coLock">${c.lock?'잠금 해제':'취합 잠그기'}</button>`:'');
+  else if(!staff)right=co_phBtn()+(canW()?'<button type="button" class="pill" data-a="coAskNew">모듈 추가 제안</button>':'');
+  const p={head:head('상품',right),top:'',body:''},ro=S.ro?'<p class="err">보기 전용이에요</p>':'';
+  if(ed){p.body='<div id="cfEdit">'+cf_edHTML()+'</div>';return p}
+  p.top=co_info()+ro;
+  if(!S.got.mods||!S.got.rows){p.body='<p class="empty">불러오는 중이에요</p>';return p}
+  if(!has){p.body=(staff&&!S.ro?cf_startHTML():'<p class="empty">취합 준비 중이에요</p>')+co_asks();return p}
+  p.top+=staff?co_stats():co_mdTop();
+  p.body=cf_topHTML()+(DESK.matches?co_mtable():co_mlist())+co_asks();return p}
 /* 모듈 상세 (상품 화면 안 · S.view={t:'mod', id}) */
 function co_detail(m){const tm=modTime(m),list=co_mods(),i=list.findIndex(x=>x.id===m.id),pv=i>0?list[i-1]:null,nx=i>=0?list[i+1]:null;
   const nb=(x,ic,l)=>x?`<button type="button" class="co-nv" data-a="openMod" data-id="${esc(x.id)}" title="${esc(x.name)}" aria-label="${l}">${ic}</button>`:`<button type="button" class="co-nv" disabled aria-label="${l}">${ic}</button>`;
   const ey=`<button type="button" class="co-crumb" data-a="coBack">${IC.left}<span>상품</span></button><span class="co-ey">${esc([tm,(KINDS[m.kind]||{}).n,m.code].filter(Boolean).join(' · '))}</span>`;
-  let h=head(m.name,`<span class="co-pn">${nb(pv,IC.left,'이전 모듈')}${nb(nx,IC.right,'다음 모듈')}</span>`,ey);
+  const e=cf_E(),ed=e&&e.only===m.id;let h='';const hd=head(m.name,(ed?'':co_phBtn()+(A()&&!S.ro?`<button type="button" class="pill" data-a="cfEdit" data-id="${esc(m.id)}">편집</button>`:''))+`<span class="co-pn">${nb(pv,IC.left,'이전 모듈')}${nb(nx,IC.right,'다음 모듈')}</span>`,ey);
   if(S.ro)h+='<p class="err">보기 전용이에요</p>';
   else if(!A()&&(!canW()||isLate()))h+=`<p class="co-lock">${esc(dueInfo(C()).t)}${canW()?' · 지금 쓰면 마감 후 항목으로 표시돼요':''}</p>`;
-  if(!S.got.rows)return h+'<p class="empty">불러오는 중이에요</p>';
-  return h+co_body(m)}
+  if(!S.got.rows)h+='<p class="empty">불러오는 중이에요</p>';
+  else h+=ed?'<div id="cfEdit">'+cf_edHTML()+'</div>':co_body(m);
+  return {head:hd,top:'',body:h}}
 
 /* ───────── 혜택 · 이벤트: 바로 고치는 줄 표 (관리자 · 담당자) ───────── */
 /* camps.benefits · camps.events: "a | b | c" 줄 (새 칸은 항상 끝에 붙임) · camps.benefitNotes: 유의사항 한 줄에 하나 */
@@ -530,7 +542,7 @@ function co_search(){const q=String(S.q||'').trim().toLowerCase();let h=head('�
 
 /* ───────── 표 복사 · 엑셀 가져오기 ───────── */
 function co_tsvOf(m){const F=co_F(m),T=modTabs(m).map(t=>t.n),rs=co_rowsOf(m.id).sort((a,b)=>T.indexOf(a.tab)-T.indexOf(b.tab)||co_byAt(a,b));
-  return [['모듈','탭',...F.map(x=>x[1]),'메모','팀','작성자','세팅','수정'],...rs.map(r=>[m.name,r.tab,...F.map(([x])=>(r.f||{})[x]==null?'':(r.f||{})[x]),r.memo||'',r.team||'',r.name||'',r.set?'완료':'',r.chg&&r.chg.length?'수정됨':''])].map(a=>a.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}
+  return [['구분','모듈','탭',...F.map(x=>x[1]),'메모','팀','작성자','세팅','수정'],...rs.map(r=>[modTime(m),m.name,r.tab,...F.map(([x])=>(r.f||{})[x]==null?'':(r.f||{})[x]),r.memo||'',r.team||'',r.name||'',r.set?'완료':'',r.chg&&r.chg.length?'수정됨':''])].map(a=>a.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}
 const co_XH={'브랜드명':'brand','상품코드':'code','상품명':'name','MD프로모션':'promo','이미지 업로드':'img','행사명':'title','콘텐츠 ID':'cid','내용':'body','행사기간':'period','판매가':'price','런치 딜 혜택가':'deal','구매 가능 수량(개)':'qty','라이브 URL':'url','라이브 소구 문구':'copy','방송 일시':'when','카테고리 구분':'tab','LOOK 구분':'tab','일자':'tab'};
 function co_loadXLSX(){return new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>no(new Error('load'));document.head.appendChild(s)})}
 function co_xlParse(wb){const X=window.XLSX,name=wb.SheetNames.find(n=>/모듈별/.test(n))||wb.SheetNames.find(n=>{const ws=wb.Sheets[n];return Object.keys(ws).some(k=>ws[k]&&typeof ws[k].v==='string'&&ws[k].v.startsWith('■'))});if(!name)return null;
@@ -548,9 +560,9 @@ function co_xlParse(wb){const X=window.XLSX,name=wb.SheetNames.find(n=>/모듈�
     if(!f.code&&!f.name&&f.brand&&!memo)memo='상품 추후 기재';
     cur.rows.push({tab,f,memo,no:e,xr:i+1})});
   return secs.filter(s=>s.rows.length)}
-function co_xlGuess(title){const ex=sortedMods().find(m=>ct(m)&&m.xl&&title.startsWith(m.xl));if(ex)return ex.id;
-  const tm=(title.match(/\d{1,2}:\d{2}/)||[''])[0];let best='',bs=0,cur='';
-  sortedMods().forEach(m=>{const hh=m.head||{};if(hh.time)cur=hh.time;if(!ct(m))return;let s=0;if(tm&&cur===tm)s+=2;
+function co_xlGuess(title){const ex=sortedMods().filter(m=>ct(m)&&m.xl&&title.startsWith(m.xl)).sort((a,b)=>b.xl.length-a.xl.length)[0];if(ex)return ex.id;
+  const tm=(title.match(/\d{1,2}:\d{2}/)||[''])[0];let best='',bs=0,cur='';const sec=modSecs();
+  sortedMods().forEach(m=>{const hh=m.head||{};cur=sec[m.id]||'';if(!ct(m))return;let s=0;if(tm&&cur===tm)s+=2;
     [m.name,hh.title,hh.label,...(m.tabs||[]).map(t=>t.n)].join(' ').split(/[\s·,&]+/).filter(w=>w.length>1).forEach(w=>{if(title.includes(w))s+=1});
     if(/LOOK/.test(title)&&m.kind==='look')s+=3;if(/기획전/.test(title)&&ct(m)==='banner')s+=2;if(/DEAL|딜/.test(title)&&m.kind==='deal')s+=3;if(/LIVE/.test(title)&&m.kind==='live')s+=3;if(/PICK/.test(title)&&m.kind==='pick')s+=3;
     if(s>bs){bs=s;best=m.id}});
@@ -561,7 +573,7 @@ function co_xlSheet(){if(!A()||S.ro)return;co_XL=null;
     onOpen:b=>{b.querySelector('#coXf').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const out=b.querySelector('#coXo');out.innerHTML='<p class="note">파일을 읽고 있어요</p>';
       try{const X=await co_loadXLSX(),wb=X.read(await file.arrayBuffer(),{type:'array'}),secs=co_xlParse(wb);
         if(!secs||!secs.length){out.innerHTML='<p class="err">취합 구역(■)을 찾지 못했어요. 모듈별 행사 취합 시트가 있는 파일인지 확인해 주세요.</p>';return}
-        co_XL={secs,name:file.name};const opts=[['','넣지 않음'],...sortedMods().filter(m=>ct(m)).map(m=>[m.id,[(m.head||{}).time,m.name].filter(Boolean).join(' ')])];
+        co_XL={secs,name:file.name};const opts=[['','넣지 않음'],...sortedMods().filter(m=>ct(m)).map(m=>[m.id,[modTime(m),m.name].filter(Boolean).join(' ')])];
         out.innerHTML=grp(secs.map((s,i)=>{const gs=co_xlGuess(s.title);return `<label class="fl"><span>${esc(s.title)} · ${s.rows.length}건</span><select name="map${i}">${opts.map(([a,b2])=>`<option value="${esc(a)}"${a===gs?' selected':''}>${esc(b2)}</option>`).join('')}</select></label>`}).join(''),'구역 → 모듈');
         if(SH){SH.ok='가져오기';[$('#shOk'),$('#shOk2')].forEach(x=>{if(x){x.hidden=false;x.textContent='가져오기'}});if($('#shV'))$('#shV').hidden=false}}
       catch(err){out.innerHTML='<p class="err">파일을 읽지 못했어요. 엑셀 파일(.xlsx)인지 확인해 주세요.</p>'}})},
@@ -582,7 +594,7 @@ function co_xlSheet(){if(!A()||S.ro)return;co_XL=null;
 function co_askSheet(){if(!WHO())return meSheet(co_askSheet);const ms=sortedMods();
   const kinds=Object.entries(KINDS).filter(([,v])=>v.c).map(([k,v])=>[k,co_lb(v.n)]);
   sheet({t:'모듈 추가 제안',ok:'보내기',ios:true,
-    html:`<div class="grp"><label class="fl big"><span>모듈 제목</span><input name="title" placeholder="예: 겨울 아우터 특가 배너" autofocus></label></div><p class="gt">유형</p>${chips('kind',kinds,'bslide')}<div class="grp">${ms.length?fse('after','넣을 위치 (이 모듈 뒤)',(ms[ms.length-2]||ms[0]).id,ms.map(m=>[m.id,[(m.head||{}).time,m.name].filter(Boolean).join(' ')])):''}${fta('note','넣고 싶은 내용 (브랜드 · 상품 · 기획전 ID)','')}</div>`,
+    html:`<div class="grp"><label class="fl big"><span>모듈 제목</span><input name="title" placeholder="예: 겨울 아우터 특가 배너" autofocus></label></div><p class="gt">유형</p>${chips('kind',kinds,'bslide')}<div class="grp">${ms.length?fse('after','넣을 위치 (이 모듈 뒤)',(ms[ms.length-2]||ms[0]).id,ms.map(m=>[m.id,[modTime(m),m.name].filter(Boolean).join(' ')])):''}${fta('note','넣고 싶은 내용 (브랜드 · 상품 · 기획전 ID)','')}</div>`,
     onOk:(f,v)=>{if(!v.title){toast('모듈 제목을 적어 주세요');return false}const w=WHO();if(!w)return false;
       return W.set('asks/'+co_id('a'),{camp:S.cid,after:v.after||'',kind:chipVal(v,'kind')||'bslide',title:v.title,note:v.note||'',team:w.team,name:w.name,uid:S.uid||'',at:Date.now(),st:'검토'}).then(ok=>{if(ok)toast('제안을 보냈어요');return ok})}})}
 
@@ -600,7 +612,7 @@ function openMod(id,i,hl){if(!id)return;co_blur();const m=modById(id);if(i!=null
   if(location.hash.slice(1)==='collect-products'){S.route='collect-products';S.view=v;sched();window.scrollTo(0,0)}else{S.pv=v;go('collect-products')}}
 
 /* ───────── 화면 등록 ───────── */
-VIEWS['collect-products']=()=>{if(S.view&&S.view.t==='mod'){const m=modById(S.view.id);if(m&&m.id[0]!=='_'&&ct(m)&&m.kind!=='live')return co_detail(m)}return co_list()};
+VIEWS['collect-products']=()=>{const p=co_parts();return p.head+cf_wrap(p.top,p.body)};
 VIEWS['collect-benefit']=()=>co_benefit();
 VIEWS['collect-live']=()=>co_live();
 VIEWS['collect-event']=()=>co_event();
@@ -611,7 +623,7 @@ function co_after(){const sx=S.ui.co_sx||{};document.querySelectorAll('.co-gw[da
   const f=S.ui.co_focus;if(f){S.ui.co_focus=null;const el=document.querySelector(`[data-g="${f.g}"][data-r="${CSS.escape(f.r)}"][data-f="${CSS.escape(f.f)}"]`);if(el){el.focus({preventScroll:true});if(el.select)el.select();el.scrollIntoView({block:'nearest'})}}
   const lf=S.ui.co_lnF;if(lf){S.ui.co_lnF=null;const el=document.querySelector(`[data-coln="${lf.k}"][data-i="${lf.i}"][data-j="${lf.j||0}"]`);if(el)el.focus()}
   const h=S.ui.co_hl;if(h&&!h.done){const tr=document.querySelector(`.co-grid tr[data-row="${CSS.escape(h.id)}"]`);if(tr){h.done=true;setTimeout(()=>tr.scrollIntoView({block:'center',behavior:'smooth'}),60)}}}
-['collect-products','collect-benefit','collect-live','collect-event','collect-mine','search'].forEach(r=>{AFTER[r]=co_after});
+['collect-benefit','collect-live','collect-event','collect-mine','search'].forEach(r=>{AFTER[r]=co_after});
 
 /* ───────── 동작 ───────── */
 Object.assign(ACT,{
@@ -621,11 +633,8 @@ Object.assign(ACT,{
   coTab:el=>{co_blur();S.sel[el.dataset.id]=+el.dataset.i;sched()},
   coSave:el=>co_save(el.dataset.gid),
   coRevert:async el=>{const g=co_GI[el.dataset.gid];if(!g)return;co_blur();if(!(await ask('저장하지 않은 내용을 되돌릴까요?','','되돌리기',1)))return;const d=co_dr(g.key);d.e={};d.n=[];sched()},
-  coAddRow:el=>{const g=co_GI[el.dataset.gid];if(!g||!co_showNew(g))return;co_blur();const y=co_newRow();co_dr(g.key).n.push(y);S.ui.co_focus={g:g.gid,r:'n:'+y.k,f:co_first(g)};sched()},
+  coAddRow:el=>{const g=co_GI[el.dataset.gid];if(!g||!co_showNew(g))return;co_blur();const y=co_newRow();y.kp=1;co_dr(g.key).n.push(y);S.ui.co_focus={g:g.gid,r:'n:'+y.k,f:co_first(g)};sched()},
   coNewDel:el=>{const g=co_GI[el.dataset.gid];if(!g)return;co_blur();const d=co_dr(g.key),i=d.n.findIndex(x=>x.k===el.dataset.n);if(i>=0)d.n.splice(i,1);sched()},
-  coOpenNew:el=>{const g=co_GI[el.dataset.gid];if(!g||!A())return;co_blur();const d=co_dr(g.key);
-    if(d.open){if(d.n.some(x=>co_has(co_F(g.m),x.f))){toast('추가 중인 행을 저장하거나 지운 뒤 닫아 주세요');return}d.open=false;d.n=[]}
-    else{d.open=true;co_pad(g);S.ui.co_focus={g:g.gid,r:'n:'+d.n[0].k,f:co_first(g)}}sched()},
   coRowSet:el=>{if(!A())return;co_blur();const r=S.rows.find(x=>x.id===el.dataset.id);if(r)W.upd('rows/'+r.id,{set:!r.set,setAt:Date.now()})},
   coRowDel:async el=>{const r=S.rows.find(x=>x.id===el.dataset.id);if(!r||S.ro||!canEditRow(r))return;co_blur();const t=co_rowTxt(r,ct(modById(r.mod)))[0];
     if(!(await ask('항목을 삭제할까요?',t||'','삭제',1)))return;if(await W.del('rows/'+r.id)){Object.values(S.ui.co_draft||{}).forEach(d=>{delete d.e[r.id]});toast('삭제했어요')}},
