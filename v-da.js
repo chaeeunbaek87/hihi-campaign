@@ -31,6 +31,8 @@ css(`
 .da-b .n b,.da-b .n small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .da-b .n b{font-size:16.5px;font-weight:700;line-height:24px;letter-spacing:-.2px}
 .da-b .n b.e{color:var(--ink2);font-weight:600}
+/* 펼친 소재의 이름은 끝까지 */
+.da-i.on .da-b .n b{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .da-b .n small{display:-webkit-box;white-space:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:keep-all;font-size:14px;line-height:20px;color:var(--ink2)}
 .da-b .v{font-variant-numeric:tabular-nums}.da-b .v.e{color:var(--ink3)}.da-b .v.z{font-size:13.5px;color:var(--ink2)}.da-b .v.r{color:var(--red);font-weight:600}
 .da-b .v small{display:block;font-size:13px;font-weight:500;line-height:17px}
@@ -166,28 +168,40 @@ const da_nm=x=>da_v(`mk:${x._k}:nm`).trim();
 const da_nm0=x=>da_nm(x)||(x._k==='kv'?'KV 소재':('기획 소재 '+(da_its().filter(y=>y._k!=='kv').findIndex(y=>y._k===x._k)+1||'')).trim());
 /* 상품 코드 읽기 · 한 줄에 하나, 붙여 넣은 글에서 코드와 상품명을 나눔 · 이름이 없으면 취합한 상품에서 찾음 */
 const DA_CD=/\b\d{2}[0-9A-Za-z]\d{7}\b/g,da_tr=s=>{s=s.replace(/^[\s\-–—:;|,/·.)\]"]+|[\s\-–—:;|,/·(["]+$/g,'').replace(/\s+/g,' ');return /[\p{L}\p{N}]/u.test(s)?s:''};
+/* DA_NO 번호만 있는 글(1. · ①) · DA_CX 자릿수가 틀린 코드나 다른 주소로 보이는 글 (상품명으로 읽지 않고, 표에도 남겨 알아보게) */
+const DA_NO=/^[\s\d.()•·*\-–—①-⑳]*$/,DA_CX=/:\/\/|(?<![0-9A-Za-z])(?=(?:[A-Za-z]*\d){4})[0-9A-Za-z]{7,12}(?![0-9A-Za-z])/;
 const da_pn=c=>{const r=S.rows.find(r=>r.f&&r.f.name&&pcode(r.f.code)===c);return r?String(r.f.name).replace(/\s+/g,' ').trim():''};
-/* 상품 페이지 링크는 상품 코드만 남김 */
-const DA_PU=/https?:\/\/[^\s,;]*?\b(\d{2}[0-9A-Za-z]\d{7})\b(?:[/?#&][^\s,;]*)?/g;
-function da_cs(t){const out=[],seen={};String(t||'').replace(DA_PU,' $1 ').split('\n').forEach(l=>{const ms=[...l.matchAll(DA_CD)];if(!ms.length){if(l.trim())out.push({t:l.trim()});return}
+/* 상품 페이지 링크는 상품 코드만 남김 · 카카오톡에서 복사한 말머리([이름] [오후 2:14])와 엑셀 첫 칸의 줄 번호는 뺌 */
+const DA_PU=/https?:\/\/[^\s,;]*?\b(\d{2}[0-9A-Za-z]\d{7})\b(?:[/?#&][^\s,;]*)?/g,DA_KT=/^(?:\[[^\]\n]+\] ?\[(?:오전|오후) ?\d{1,2}:\d{2}\] ?)+|^[ \t]*\d{1,3}\t/gm;
+/* 함께 적은 칸 이름(상품코드: · 상품명:)은 상품명으로 읽지 않음 · 칸 이름만 있는 줄(엑셀 머리글)은 뺌 */
+const DA_LW='(?:상품\\s?(?:코드|번호|명|이름|링크)|품번)',DA_L0=new RegExp('^(?:'+DA_LW+'\\s*[:：]\\s*)+'),DA_L1=new RegExp('(^|[\\s/|,·(\\[])'+DA_LW+'\\s*[:：]\\s*','g'),DA_L2=new RegExp('(^|[\\s/|,·(\\[])'+DA_LW+'\\s*$'),DA_HD=new RegExp('^(?=.*'+DA_LW+')[\\s|,/·:：();.-]*(?:(?:'+DA_LW+'|No\\.?|번호|순번|브랜드명?|카테고리|가격|정상가|판매가|할인가|할인율|이미지|비고)[\\s|,/·:：();.-]*)+$','i');
+const da_lb=s=>{let p;do{p=s;s=da_tr(s.replace(DA_L1,'$1').replace(DA_L2,'$1'))}while(s!==p);return DA_HD.test(s)?'':s};
+function da_cs(t){let xs=[];const seen={};String(t||'').replace(DA_KT,'').replace(DA_PU,' $1 ').split('\n').forEach(l=>{const ms=[...l.matchAll(DA_CD)];if(!ms.length){const s=l.trim(),n=s.replace(DA_L0,'');if(n&&!DA_HD.test(n))xs.push({t:n,lb:/^상품\s?(?:명|이름)/.test(s)});return}
   /* g 코드 앞 · 사이 · 뒤의 글 (맨 앞의 번호는 뺌) · 마지막 코드 뒤에 글이 없고 앞에 있으면 이름이 코드 앞에 적힌 줄 (둘째 코드부터 모두 쉼표나 / 바로 뒤에 있으면 코드 뒤에 적은 줄) */
-  const g=[];let i=0;ms.forEach(m=>{g.push(da_tr(l.slice(i,m.index)));i=m.index+m[0].length});g.push(da_tr(l.slice(i)));if(/^[\s\d.()•·*\-–—①-⑳]*$/.test(g[0]))g[0]='';
+  const g=[];let i=0;ms.forEach(m=>{g.push(da_lb(l.slice(i,m.index)));i=m.index+m[0].length});g.push(da_lb(l.slice(i)));if(DA_NO.test(g[0]))g[0]='';
   /* 코드 여러 개 앞에만 적은 글은 묶음 이름이라 따로 한 줄로 */
-  if(g[0]&&ms.length>1&&!g.slice(1).some(Boolean)){out.push({t:g[0]});g[0]=''}const sp=m=>/[,/|;]\s*$/.test(l.slice(0,m.index)),bf=g[0]&&!g[ms.length]&&(sp(ms[0])||!ms.slice(1).every(sp));
+  if(g[0]&&ms.length>1&&!g.slice(1).some(Boolean)){xs.push({t:g[0]});g[0]=''}const sp=m=>/[,/|;]\s*$/.test(l.slice(0,m.index)),bf=g[0]&&!g[ms.length]&&(sp(ms[0])||!ms.slice(1).every(sp));
   /* 같은 코드가 또 나오면 한 번만 · 이름이 다르면 이어 붙임 */
-  ms.forEach((m,j)=>{const c=m[0].toUpperCase(),n=bf?g[j]:[j?'':g[0],g[j+1]].filter(Boolean).join(' '),s=seen[c];if(s){if(n&&!(s.n||'').split(' / ').includes(n))s.n=[s.n,n].filter(Boolean).join(' / ');return}out.push(seen[c]={c,n})})});
-  out.forEach(x=>{if(x.c&&!x.n)x.n=da_pn(x.c)});return out}
+  ms.forEach((m,j)=>{const c=m[0].toUpperCase(),n=bf?g[j]:[j?'':g[0],g[j+1]].filter(Boolean).join(' '),s=seen[c];if(!s)xs.push(seen[c]={c,n});else if(n&&!s.n.split(' / ').includes(n))s.n=[s.n,n].filter(Boolean).join(' / ')})});
+  /* 이름과 코드를 한 줄씩 번갈아 적은 글이면 짝지음 (코드가 하나뿐일 때는 '상품명:'이라고 적었을 때만)
+     코드 앞뒤에 모두 글이 있어 어느 쪽이 이름인지 알 수 없으면 적은 그대로 둠 */
+  const cs=xs.filter(x=>x.c);
+  if(cs.length&&cs.every(x=>!x.n)){const at=(n,lb)=>xs.every((x,i)=>{const y=xs[i+n];return !x.c||!!y&&y.t!=null&&(!lb||y.lb)&&!DA_CX.test(y.t)}),pr=lb=>at(1,lb)-at(-1,lb),d=pr(1)||(cs.length>1?pr(0):0);
+    if(d)xs=xs.flatMap((x,i)=>x.c?[{c:x.c,n:DA_NO.test(xs[i+d].t)?'':da_lb(xs[i+d].t)}]:(xs[i-d]||{}).c?[]:[x])}
+  return xs.map(x=>x.c?{c:x.c,n:x.n||da_pn(x.c)}:{t:x.t})}
 /* 고를 수 있는 취합 상품 (지운 모듈의 상품은 뺌) */
 const da_rs=()=>S.rows.filter(r=>r.f&&pcode(r.f.code)&&modById(r.mod)&&co_live(r));
 const da_csT=xs=>xs.map(x=>x.t||x.c+(x.n?' '+x.n:'')).join('\n');
 const da_n=x=>da_cs(x.cs).filter(y=>y.c).length;
+/* 받은 양식의 상품 코드 칸에는 코드만 (코드가 아직 하나도 없으면 적은 글) */
+const da_cO=t=>{const a=da_cs(t),k=a.some(y=>y.c);return a.filter(y=>y.c||!k||DA_CX.test(y.t)).map(y=>y.c||y.t).join('\n')};
 const da_need=x=>x._k==='kv'?0:Math.max(0,DA_MIN-da_n(x));
 /* 하나라도 넣은 뒤에 모자라면 빨갛게 */
 const da_cnt=x=>{const n=da_n(x),k=n?da_need(x):0;return `<span${k?' class="r"':''}>${n?n+'개'+(k?` · ${k}개 더`:''):x._k==='kv'?'없어도 돼요':DA_MIN+'개 이상'}</span>`};
 
 /* ───────── 받은 양식 그대로의 표 (엑셀에 붙여 넣기) ───────── */
 const da_len=t=>ad_len(String(t||'').replace(/\s+/g,''));
-const da_row=x=>DA_XF.map(f=>f==='cs'?da_cs(x.cs).map(y=>y.c||y.t).join('\n'):da_v(`mk:${x._k}:${f}`).trim());
+const da_row=x=>DA_XF.map(f=>f==='cs'?da_cO(x.cs):da_v(`mk:${x._k}:${f}`).trim());
 function da_rows(ch){const g=(ch,xs)=>xs.map(x=>[x.x||x.l,da_v(ch+':'+x.f).trim()]);
   if(ch==='info')return [['구분','내용 작성'],...g('info',DA_IF[0]),['',''],...g('info',DA_IF[1])];
   if(ch==='nv')return [['구분','내용 작성 (완성된 카피일 필요 X)'],...g('nv',DA_NF)];
@@ -214,9 +228,11 @@ const da_st=ch=>{const d=da_d(ch);return d.ok?d.okH&&d.okH!==da_sig(ch)?'r':'k':
 /* ───────── MD에게 보낼 요청 글 ───────── */
 /* 마감 · 처음에는 내일 (쉬는 날이면 그다음 날) */
 function da_due(){let d=addD(tdy(),1);while([0,6].includes(pd(d).getDay())||/(01-01|03-01|05-05|06-06|08-15|10-03|10-09|12-25)$/.test(d))d=addD(d,1);return d}
-/* 고친 마감은 그 기획전에서 그날만 (다른 기획전이나 다음 날의 글에 남지 않게) · 지난 날짜는 쓰지 않음 · 날짜를 비우면 '빠른 시일 안에' */
+/* 고친 마감은 그 기획전에서 그날만 (다른 기획전이나 다음 날의 글에 남지 않게) · 지난 날짜는 쓰지 않음 · 날짜를 비우면 '빠른 시일 안에'
+   연말에 월 · 일만 고쳐 올해 1월이 되면 내년 1월로 읽음 (두 달 안일 때만) */
 const da_q0=()=>{const q=S.ui.da_q;return q&&q.c===S.cid&&q.on===tdy()?q:{}};
-const da_q=()=>{const q=da_q0();return {d:q.d===''||q.d>=tdy()&&pd(q.d)?q.d:da_due(),t:q.t==null?'3시':q.t}};
+const da_ny=d=>{if(!d||d>=tdy()||!pd(d))return d;const n=[0,1].map(i=>+tdy().slice(0,4)+i+d.slice(4)).find(x=>x>=tdy());return n&&pd(n)&&dd(n)<=60?n:d};
+const da_q=()=>{const q=da_q0(),d=da_ny(q.d);return {d:d===''||d>=tdy()&&pd(d)?d:da_due(),t:q.t==null?'3시':q.t}};
 /* 영어로 끝나는 이름은 읽는 소리를 알 수 없어서 'COS 상품을' · %는 '퍼센트를' */
 const da_eul=s=>{if(/%[^0-9A-Za-z가-힣%]*$/.test(s||''))return '를';const c=String(s||'').replace(/[^0-9A-Za-z가-힣]+$/,'').slice(-1);return /[가-힣]/.test(c)?(c.charCodeAt(0)-44032)%28?'을':'를':/[013678]/.test(c)?'을':/[2459]/.test(c)?'를':' 상품을'};
 /* 상품이 모자라면 상품까지, 아니면 이미지만 (이미지를 이미 올렸으면 적립 · 카드 확인만) */
@@ -322,6 +338,8 @@ document.addEventListener('keydown',e=>{const t=e.target,f=t&&t.closest&&t.close
   const xs=[...f.querySelectorAll('input,textarea')],n=f.querySelector('.da-ft [data-a=daIt]');if(xs[xs.length-1]===t&&n&&!da_gone(n.dataset.k)){S.ui.da_it=n.dataset.k;S.ui.da_fc=1;sched()}});
 /* 요청 글의 마감 */
 document.addEventListener('input',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.dq;if(!k)return;S.ui.da_q={...da_q0(),c:S.cid,on:tdy(),[k]:t.value};const x=da_op(),r=$('[data-rq]');if(x&&r)r.textContent=da_rq(x)});
+/* 날짜 칸을 떠나면 글에 쓰인 날짜와 같게 */
+document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.dq!=='d'||!t.value||isAway(t))return;const d=da_q().d;if(t.value===d)return;if(da_ny(t.value)!==d)toast('지난 날짜는 마감으로 쓸 수 없어요');t.value=d;S.ui.da_q={...da_q0(),c:S.cid,on:tdy(),d}});
 Object.assign(ACT,{
   daCh:el=>{const k=el.dataset.k;if(!DA[k]||k===da_ch())return;S.ui.da_ch=k;if(S.ui.ed==='slots-da')S.ui.da_fc=DESK.matches?1:2;sched()},
   daIt:el=>{const k=el.dataset.k,x=da_op();if(x&&x._k===k||da_gone(k))return;db1();S.ui.da_it=k;if(el.matches('.da-b'))S.ui.da_y=el.getBoundingClientRect().top;if(S.ui.ed==='slots-da')S.ui.da_fc=DESK.matches?1:2;sched()},
@@ -329,7 +347,7 @@ Object.assign(ACT,{
   daPv:el=>{S.ui.da_pv=el.dataset.v;sched()},
   daRqGo:()=>{db1();S.ui.da_pv='rq';S.ui.da_go=1;sched()},
   daSg:el=>{da_put(el.dataset.x,el.dataset.v,1);sched()},
-  daCp:el=>{const x=el.dataset.x,v=da_v(x).trim();copy(/:cs$/.test(x)?da_cs(v).map(y=>y.c||y.t).join('\n'):v,'복사했어요 · '+el.dataset.l)},
+  daCp:el=>{const x=el.dataset.x,v=da_v(x).trim();copy(/:cs$/.test(x)?da_cO(v):v,'복사했어요 · '+el.dataset.l)},
   daCopy:()=>{const ch=da_ch();da_cp(da_rows(ch),'표를 복사했어요. 신청 양식에 붙여 넣어 주세요',ch==='mk'&&['※ 이미지 취합경로','경로 : '+da_v('mk:path').trim()])},
   daOk:async()=>{if(!A()||S.ro)return;const ch=da_ch(),p=da_p(ch),on=da_st(ch)!=='k';if(!da_has(ch))return;
     if(await SVD.put(p,{ok:on,okH:on?da_sig(ch):'',okAt:on?Date.now():0},1))toast(DA[ch].t+(on?' 신청 완료':' 신청 완료를 취소했어요'));

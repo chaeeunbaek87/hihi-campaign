@@ -271,8 +271,8 @@ function svStat(t){SV=t;document.querySelectorAll('.sv-st').forEach(e=>{e.textCo
 const FSZ=!!(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'));
 /* 날짜 칸이 비었는지 모양으로 알 수 있게 (index.html의 [value=""]) */
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.type==='date')t.setAttribute('value',t.value)},true);
-/* 줄바꿈 없는 칸에 붙여 넣은 여러 줄은 띄어서 이음 · u 링크 · 경로: 꺾인 주소와 경로는 그대로 잇고, 다음 줄이 설명이나 다른 주소면 띄어 씀 */
-const ln1=(t,u)=>!u?t.replace(/\n+/g,' '):t.split('\n').reduce((a,l)=>{const s=l.trim(),b=a.trimEnd();return !s?a:!b?l:/^(?!\\\\).*\\/.test(s)?a+l:b+(/^[!-~]+$/.test(s)&&!/^(https?:|www\.|\\\\)/.test(s)&&/[/?&=%#]\n|\n.*[/?&=%#]/.test(b+'\n'+s)?'':' ')+s},'');
+/* 줄바꿈 없는 칸에 붙여 넣은 여러 줄은 띄어서 이음 · u 링크 · 경로: 꺾인 주소와 경로는 그대로 잇고, 다음 줄이 설명(PC/MO · 1/4~1/10)이나 다른 주소면 띄어 씀 */
+const ln1=(t,u)=>!u?t.replace(/\n+/g,' '):t.split('\n').reduce((a,l)=>{const s=l.trim(),b=a.trimEnd(),nw=/^(https?:|www\.|\\\\|[A-Za-z]:\\)/.test(s)||/\/\/[^/]+\//.test(b)&&/^[\w-]+(\.[\w-]+)+(\/|$)/.test(s);return !s?a:!b?l:!nw&&s.includes('\\')?a+l:b+(!nw&&/^[!-~]+$/.test(s)&&(/[/?&=%#]$/.test(b)||/^[/?&=%#]|\w=|\?\w|%[0-9A-Fa-f]{2}/.test(s)||s.includes('/')&&!/\d{4}$/.test(b)&&!/^(\d{1,2}\/\d|PC\b|MO\b)/i.test(s))?'':' ')+s},'');
 /* 창만 떠남 · 다른 창이나 탭에 다녀올 때도 focusout이 오지만 커서는 그 칸에 그대로라, 저장만 하고 적던 글은 정리하거나 되돌리지 않음 */
 const isAway=t=>t===document.activeElement;
 const taFit=t=>{if(FSZ||!t)return;t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};
@@ -317,8 +317,8 @@ document.addEventListener('mousedown',e=>{const t=e.target;if(!t.closest)return;
 document.addEventListener('click',e=>{if(!editing())return;const b=e.target.closest&&!e.target.closest('input,textarea,select,[contenteditable="true"]')&&e.target.closest(CLK);if(b&&b.dataset.a!=='edTg')document.activeElement.blur()},true);
 
 /* 지금 보고 있는 메뉴를 다시 누르면: 모듈을 열어 둔 상태면 목록으로, 아니면 맨 위로 */
-/* 빠르게 두 번 눌러도 한 번만: 지우기(다음 줄까지 지우지 않게) · 수정/완료(열렸다 바로 닫히지 않게) · 새 메모 */
-document.addEventListener('click',e=>{if(e.detail>1&&e.target.closest&&e.target.closest('[data-a=slOk],[data-a=adSubDel],[data-a=adOk],[data-a=daOk],[data-a=daDel],[data-a=daAdd],[data-a=adUse],[data-a=coDel],[data-a=coLnDel],[data-a=cfTabDel],[data-a=cfDel],[data-a=edTg],[data-a=cfEdit],[data-a=cfBack],[data-a=pcAskOk],[data-a=pcAskNo],[data-a=th_new]')){e.preventDefault();e.stopImmediatePropagation()}},true);
+/* 빠르게 두 번 눌러도 한 번만: 켜고 끄는 단추(켜졌다 바로 꺼지지 않게) · 지우기(다음 줄까지 지우지 않게) · 수정/완료(열렸다 바로 닫히지 않게) · 새 메모 */
+document.addEventListener('click',e=>{if(e.detail>1&&e.target.closest&&e.target.closest('[data-a][aria-pressed],[data-a=calDone],[data-a=adSubDel],[data-a=daDel],[data-a=daAdd],[data-a=adUse],[data-a=coDel],[data-a=coLnDel],[data-a=cfTabDel],[data-a=cfDel],[data-a=edTg],[data-a=cfEdit],[data-a=cfBack],[data-a=pcAskOk],[data-a=pcAskNo],[data-a=th_new]')){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#sdNav a,#tb a');if(!a||a.getAttribute('href')!==location.hash||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();const r=location.hash.slice(1);if(r!==S.route&&routeOK(r)){go(r);return}if(S.route==='collect-products'&&co_cur())co_back0();else window.scrollTo({top:0,behavior:'smooth'})});
 
 const rteSave={};
@@ -582,7 +582,7 @@ let KB=false;addEventListener('keydown',()=>{KB=true},true);addEventListener('po
 const kbKey=x=>JSON.stringify(x.dataset),kbAll=()=>[...document.querySelectorAll('#app button[data-a]')];
 function render(){if(editing()){render.pend=true;if(typeof co_fresh==='function')co_fresh();FRESH.forEach(f=>f());return}
   /* 모듈에서 모듈로 넘어갈 때는 뺌 ('다음'을 이어 눌러 넘길 수 있게) */
-  fixRoute();{const k=[S.route,S.cid,S.route==='collect-products'&&!!S.view,S.ui.ed].join();if(render.k!==k){render.k=k;db1()}}renderSide();renderTabbar();
+  fixRoute();{const k=[S.route,S.cid,S.route==='collect-products'&&!!S.view,S.ui.ed,typeof cf_E==='function'&&!!cf_E()].join();if(render.k!==k){render.k=k;db1()}}renderSide();renderTabbar();
   const ready=!S.boot&&S.db&&S.got.camps;
   const lv=LIVE[S.route];if(ready&&lv&&lv.can&&lv.can()){lv.patch();return}
   let h=STAFF()&&S.as?`<div class="mdbar"><span>${ROLE_N[S.as]} 화면으로 보는 중이에요</span><button type="button" data-a="viewAs" data-r="${S.role}">돌아가기</button></div>`:'';
