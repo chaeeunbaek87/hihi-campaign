@@ -4,9 +4,9 @@
    기본 단계(STEP_TPL로 자동으로 잡힌 것)는 id가 'st숫자', 직접 등록한 일정은 'ev…' → '단계 다시 잡기' 때 직접 등록한 일정은 그대로 둠.
    calHTML(id, {md}) 로 어디서든 같은 캘린더를 그림. id마다 보고 있는 달 · 보기(월/주)를 따로 기억함. */
 /* 기본 단계 = id가 'st숫자'이고, 유형이 '단계'이거나 이름이 기본 단계 이름 그대로인 것 (예전 화면에서 유형만 바꾼 기본 단계도 기본 단계로 봄) */
-const cal_isTpl=x=>!!x&&/^st\d+$/.test(String(x.id||''))&&(x.kind==='step'||STEP_TPL_OLD.some(t=>t.n===x.n));
+const cal_isTpl=x=>!!x&&/^st\d+$/.test(String(x.id||''))&&(x.kind==='step'||STEP_TPL_OLD.some(t=>t.n===stK(x)));
 /* 기획전마다 쓰는 기본 단계 틀 · 예전 틀(MD 인터뷰 포함)로 잡힌 기획전은 계속 예전 틀 */
-const cal_tpl=c=>planOf(c).some(x=>cal_isTpl(x)&&x.n==='MD 인터뷰')?STEP_TPL_OLD:STEP_TPL;
+const cal_tpl=c=>planOf(c).some(x=>cal_isTpl(x)&&stK(x)==='MD 인터뷰')?STEP_TPL_OLD:STEP_TPL;
 /* 지난 6단계 할 일 → 예전 13단계(STEP_TPL_OLD) 완료 여부 */
 const STEP_MAP=[['테마 컨펌',t=>/^테마/.test(t)],['디자인 전달',t=>t==='디자인 전달'],['MD 인터뷰',t=>t==='MD 인터뷰'],['디자인 모듈 협의',t=>/^디자인 모듈 협의/.test(t)],['디자인 모듈 세팅',t=>/^디자인 모듈 세팅/.test(t)],['MD 취합 1차',t=>/MD 취합 1차/.test(t)],['KV 제작',t=>/KV/.test(t)],['편성 신청',t=>/편성/.test(t)],['상품 세팅',t=>/최종 세팅/.test(t)],['검수',t=>t==='검수'],['마감',t=>t==='마감'],['기획전 운영',t=>/오픈 확인/.test(t)]];
 function planOf(c){if(!c)return [];if(Array.isArray(c.plan))return c.plan;
@@ -21,8 +21,15 @@ const evStN=e=>({done:'완료',late:'기한 '+dlabel(dd(evEnd(e))),now:'진행 �
 const evWho=e=>[e.team,e.who].filter(Boolean).join(' ');
 const evWhen=e=>{const a=md(e.s)+(e.allDay===false&&e.t1?' '+e.t1:''),b=evEnd(e)!==e.s||(e.allDay===false&&e.t2)?md(evEnd(e))+(e.allDay===false&&e.t2?' '+e.t2:''):'';return a+(b?' – '+b:'')};
 function planSorted(c,mdOnly){return planOf(c).filter(e=>e&&pd(e.s)&&(!mdOnly||e.md)).slice().sort((a,b)=>a.s.localeCompare(b.s)||evEnd(b).localeCompare(evEnd(a)))}
+/* 지금 저장돼 있는 기획전 (팝업을 여는 사이 다른 사람이 고쳤을 수 있음) */
+const cal_c=c=>S.camps.find(x=>x.id===c.id)||c;
 /* 저장 · 단계 날짜가 바뀌면 취합 마감 등 기한도 함께 맞춤 */
-function savePlan(c,plan){const due={...(c.due||{})},f=dueFrom(plan,c.open);Object.keys(f).forEach(k=>{if(f[k])due[k]=f[k]});return W.upd('camps/'+c.id,{plan:clean(plan),due})}
+async function savePlan(c,plan){const due={...(c.due||{})},f=dueFrom(plan,c.open);Object.keys(f).forEach(k=>{if(f[k])due[k]=f[k]});
+  /* 이어서 바로 고치는 것(날짜를 고치고 곧장 완료 표시)이 앞의 것을 덮지 않게 화면의 값도 먼저 바꿈 */
+  const x=S.camps.find(y=>y.id===c.id),was=x&&[x.plan,x.due];if(x){x.plan=clean(plan);x.due=due}
+  const ok=await W.upd('camps/'+c.id,{plan:clean(plan),due});if(!ok&&x&&x.plan!==was[0]){x.plan=was[0];x.due=was[1]}return ok}
+/* '기획전 운영' 단계가 운영 기간과 어긋나 있는지 */
+const cal_off=c=>{const r=planOf(c).find(x=>cal_isTpl(x)&&stK(x)==='기획전 운영');return !!r&&(r.s!==c.open||evEnd(r)!==c.close)};
 
 const calSt=id=>S.cal[id]||(S.cal[id]={mode:'month',ref:tdy()});
 const pillCls=e=>`ce k-step st-${evSt(e)}`;
@@ -54,25 +61,28 @@ function calWeek(ev,r){const s=new Date(r);s.setDate(r.getDate()-r.getDay());con
   return `<div class="cal-w">${days.map((d,i)=>{const xs=ev.filter(e=>e.s<=d&&evEnd(e)>=d),dt=pd(d);
     return `<div class="cwd${d===t?' today':''}${i===0?' sun':i===6?' sat':''}"><div class="cwh"${A()?` data-a="calAdd" data-d="${d}" role="button" tabindex="-1"`:''}><span class="cn">${dt.getDate()}</span></div>${xs.map(e=>`<button type="button" class="${pillCls(e)} big" data-a="calEv" data-id="${esc(e.id)}">${pillTx(e)}${(sub=>sub?`<small>${esc(sub)}</small>`:'')([e.allDay===false&&e.t1?e.t1:'',evWho(e)].filter(Boolean).join(' · '))}</button>`).join('')||'<p class="cw-e"></p>'}</div>`}).join('')}</div>`}
 
-/* 일정 보기 · 오른쪽 위 연필을 눌러야 수정 팝업으로 */
+/* 일정 보기 · 오른쪽 위 수정을 눌러야 수정 팝업으로 */
 function evView(ev){const can=A()&&!S.ro,r=(k,v)=>v?`<div class="row2"><span>${k}</span><span class="v2">${esc(v)}</span></div>`:'';
-  sheet({t:ev.n||'일정',ok:null,ios:true,edit:can?()=>evSheet(ev):null,html:`<div class="grp">${r('일시',evWhen(ev))}${r('담당',evWho(ev))}${r('상태',evStN(ev))}${can&&ev.md?r('공유','MD에게 공유'):''}</div>${can?`<button type="button" class="sbtn" data-a="calDoneV" data-id="${esc(ev.id)}">${ev.done?'완료 취소':'완료로 표시'}</button>`:''}`})}
+  sheet({t:ev.n||'일정',ok:null,ios:true,edit:can?()=>evSheet(ev):null,/* 제목 칸에 다 들어가지 않는 긴 이름만 아래에 모두 보여 줌 */
+    onOpen:()=>{const t=$('#shT'),p=$('#shB .nt-t');if(t&&p)p.hidden=t.scrollHeight<=t.clientHeight+2},html:`<div class="grp"><p class="nt-t">${esc(ev.n||'')}</p>${r('일시',evWhen(ev))}${r('담당',evWho(ev))}${r('상태',evStN(ev))}${can&&ev.md?r('공유','MD에게 공유'):''}</div>${can?`<button type="button" class="sbtn" data-a="calDoneV" data-id="${esc(ev.id)}">${ev.done?'완료 취소':'완료로 표시'}</button>`:''}`})}
 /* 일정 등록 · 수정 팝업 (iOS 일정 등록 형태) */
 function evSheet(ev,day){const c=C(),isN=!ev,base={id:nid('ev'),kind:'step',n:'',s:day||tdy(),e:day||tdy(),allDay:true,t1:'',t2:'',who:'',team:'',md:false,done:false};ev={...base,...(ev||{})};
   if(!A()||S.ro)return;
   const html=`<div class="grp"><label class="fl"><span>일정</span><input name="n" value="${esc(ev.n)}" placeholder="예) KV 시안 확인" ${isN?'autofocus':''}></label></div>
     <p class="gt">담당</p><div class="grp">${fi('who','담당자',ev.who,'text','이름')}</div>${chips('team',TEAMS,ev.team,{other:true,ph:'팀 이름'})}
     <p class="gt">일시</p><div class="grp">${fsw('allDay','종일',ev.allDay!==false)}
-      <div class="row2"><span>시작</span><span class="dt2"><input type="date" name="s" value="${esc(ev.s)}" aria-label="시작일"><input type="time" name="t1" value="${esc(ev.t1||'')}" class="tm" aria-label="시작 시간"${ev.allDay!==false?' hidden':''}></span></div>
-      <div class="row2"><span>종료</span><span class="dt2"><input type="date" name="e" value="${esc(evEnd(ev))}" aria-label="종료일"><input type="time" name="t2" value="${esc(ev.t2||'')}" class="tm" aria-label="종료 시간"${ev.allDay!==false?' hidden':''}></span></div></div>
+      <div class="row2"><span>시작</span><span class="dt2"><input type="date" max="2099-12-31" name="s" value="${esc(ev.s)}" aria-label="시작일"><input type="time" name="t1" value="${esc(ev.t1||'')}" class="tm" aria-label="시작 시간"${ev.allDay!==false?' hidden':''}></span></div>
+      <div class="row2"><span>종료</span><span class="dt2"><input type="date" max="2099-12-31" name="e" value="${esc(evEnd(ev))}" aria-label="종료일"><input type="time" name="t2" value="${esc(ev.t2||'')}" class="tm" aria-label="종료 시간"${ev.allDay!==false?' hidden':''}></span></div></div>
     <div class="grp">${fsw('done','완료',ev.done)}${fsw('md','MD에게 공유',ev.md)}</div>
     ${isN?'':`<button type="button" class="dang" data-a="evDel" data-id="${esc(ev.id)}">일정 삭제</button>`}`;
   sheet({t:isN?'일정 등록':'일정 수정',ok:'저장',ios:true,html,
     onOpen:b=>{const sw=b.querySelector('[name=allDay]');sw.addEventListener('change',()=>b.querySelectorAll('.tm').forEach(x=>x.hidden=sw.checked));
       const s=b.querySelector('[name=s]'),e=b.querySelector('[name=e]');s.addEventListener('change',()=>{if(!e.value||e.value<s.value)e.value=s.value})},
-    onOk:(f,v)=>{if(!v.n){toast('일정을 적어 주세요');return false}if(!pd(v.s)){toast('시작일을 정해 주세요');return false}
-      const e=pd(v.e)&&v.e>=v.s?v.e:v.s,nx={...ev,kind:ev.kind||'step',n:v.n,s:v.s,e,allDay:!!v.allDay,t1:v.allDay?'':v.t1,t2:v.allDay?'':v.t2,who:v.who,team:chipVal(v,'team'),md:!!v.md,done:!!v.done};
-      const plan=planOf(c).map(x=>({...x})),i=plan.findIndex(x=>x.id===ev.id);if(i>=0)plan[i]=nx;else plan.push(nx);return savePlan(c,plan)}})}
+    onOk:(f,v)=>{if(!v.n){toast('일정을 적어 주세요');return false}if(!th_okD(v.s)){toast('시작일을 정해 주세요');return false}
+      if(v.e&&(!th_okD(v.e)||v.e<v.s)){toast('종료일을 시작일 이후로 정해 주세요');return false}
+      const e=v.e||v.s;if(!v.allDay&&e===v.s&&v.t1&&v.t2&&v.t2<v.t1){toast('종료 시간을 시작 시간 이후로 정해 주세요');return false}
+      const nx={...ev,kind:ev.kind||'step',n:v.n,s:v.s,e,allDay:!!v.allDay,t1:v.allDay?'':v.t1,t2:v.allDay?'':v.t2,who:v.who,team:chipVal(v,'team'),md:!!v.md,done:!!v.done};if(cal_isTpl(ev))nx.k=stK(ev);
+      const c1=cal_c(c),plan=planOf(c1).map(x=>({...x})),i=plan.findIndex(x=>x.id===ev.id),was={...ev,e:evEnd(ev)};if(i>=0)Object.keys(nx).forEach(k=>{if(nx[k]!==was[k])plan[i][k]=nx[k]});else plan.push(nx);return savePlan(c1,plan)}})}
 function dayList(d){const c=C(),xs=planSorted(c,MDV()).filter(e=>e.s<=d&&evEnd(e)>=d);
   sheet({t:md(d),ok:null,ios:true,html:`<div class="grp">${xs.map(e=>`<button type="button" class="row2" data-a="calEv" data-id="${esc(e.id)}" style="width:100%;border:0;background:none;text-align:left"><span class="${pillCls(e)} inl">${pillTx(e)}</span><span class="v2">${esc(evWho(e))}</span></button>`).join('')}</div>`+(A()?`<button type="button" class="sbtn" data-a="calAdd" data-d="${d}">이 날 일정 등록</button>`:'')})}
 Object.assign(ACT,{
@@ -84,10 +94,15 @@ Object.assign(ACT,{
   calEv:el=>{const ev=planOf(C()).find(x=>x.id===el.dataset.id);if(!ev)return;if(SH)shClose();evView(ev)},
   calDoneV:async el=>{shClose();await ACT.calDone(el)},
   calDone:async el=>{const c=C(),plan=planOf(c).map(x=>({...x})),x=plan.find(p=>p.id===el.dataset.id);if(!x)return;x.done=!x.done;if(await savePlan(c,plan))toast(x.done?`${x.n} 완료`:`${x.n} 완료를 취소했어요`)},
-  evDel:async el=>{const c=C();if(!(await ask('일정을 삭제할까요?','','삭제',1)))return;if(await savePlan(c,planOf(c).filter(x=>x.id!==el.dataset.id))){shClose();toast('삭제했어요')}},
-  /* 기본 단계만 다시 잡음 · 직접 등록한 일정은 그대로 · 예전 틀(MD 인터뷰 포함)로 잡힌 기획전은 예전 틀로 */
-  planReset:async()=>{const c=C(),tpl=cal_tpl(c);if(!(await ask('진행 단계를 다시 잡을까요?',md(c.open)+' 오픈 기준 기본 날짜로 '+tpl.length+'단계를 다시 잡아요. 완료 표시와 직접 등록한 일정은 그대로 둬요.','다시 잡기')))return;
-    const old=planOf(c),keep=old.filter(x=>!cal_isTpl(x)),st=genSteps(c.open,c.close,tpl).map(x=>{const o=old.filter(y=>cal_isTpl(y)&&y.n===x.n).sort((a,b)=>!!b.done-!!a.done)[0];return o?{...x,id:o.id,done:!!o.done,who:o.who||'',team:o.team||'',md:o.md!=null?!!o.md:x.md}:{...x,id:''}});
+  evDel:async el=>{const c0=C();if(!(await ask('일정을 삭제할까요?','','삭제',1)))return;const c=cal_c(c0);if(await savePlan(c,planOf(c).filter(x=>x.id!==el.dataset.id))){shClose();toast('삭제했어요')}},
+  /* 옮기기: 바뀐 날수만큼 함께 (직접 고친 날짜도 그만큼 옮김 · 끝난 단계는 그대로) / 단계 다시 잡기(data-re): 기본 날짜로 · 어느 쪽이든 직접 등록한 일정은 그대로 · 예전 틀(MD 인터뷰 포함)로 잡힌 기획전은 예전 틀로 */
+  planReset:async el=>{let c=C();if(!c||!A()||S.ro)return;S.ui.th_pq=null;const mv=!el||!el.dataset.re,off=cal_off(c),dl=cf_dealOff(c),run=p=>p.find(x=>cal_isTpl(x)&&stK(x)==='기획전 운영');if(mv&&!off&&!dl.length)return;
+    const gap=c=>{const r=run(planOf(c));return r?Math.round((pd(c.open)-pd(r.s))/864e5):0},dT=dl.length?dl[0].name+' 일자':'';
+    if(!(await (mv?ask(off?'진행 단계도 옮길까요?':dT+'도 옮길까요?',[off?(gap(c)?'바뀐 날수만큼 함께 옮겨요. 끝난 단계와 직접 등록한 일정은 그대로 둬요.':'기획전 운영 단계를 새 기간에 맞춰요.'):'',dT?dT+(off?'도':'를')+' 새 기간에 맞춰요.':''].filter(Boolean).join(' '),'옮기기'):
+      ask('진행 단계를 다시 잡을까요?',md(c.open)+' 오픈 기준 기본 날짜로 '+cal_tpl(c).length+'단계를 다시 잡아요. 완료 표시와 직접 등록한 일정은 그대로 둬요.'+(dT?' '+dT+'도 새 기간에 맞춰요.':''),'다시 잡기'))))return;c=cal_c(c);
+    const was=clean(planOf(c)),done=async(plan,t)=>{if(await savePlan(c,plan)&&await cf_dealMv(cal_c(c)))toast(t,JSON.stringify(was)===JSON.stringify(clean(plan))?null:{t:'되돌리기',f:()=>savePlan(cal_c(c),was)})};
+    if(mv){const n=gap(c),r=run(was);await done(was.map(x=>!cal_isTpl(x)?x:r&&x.id===r.id?{...x,s:c.open,e:c.close}:x.done||!n?x:{...x,s:addD(x.s,n),e:addD(evEnd(x),n)}),off?'진행 단계를 옮겼어요':dT+'를 옮겼어요');return}
+    const old=planOf(c),tpl=cal_tpl(c),keep=old.filter(x=>!cal_isTpl(x)),st=genSteps(c.open,c.close,tpl).map(x=>{const o=old.filter(y=>cal_isTpl(y)&&stK(y)===x.n).sort((a,b)=>!!b.done-!!a.done)[0];return o?{...x,id:o.id,n:o.n,done:!!o.done,who:o.who||'',team:o.team||'',md:o.md!=null?!!o.md:x.md}:{...x,id:''}});
     /* 새로 생긴 기본 단계 id가 남은 일정과 겹치지 않게 */
     const used=new Set([...keep,...st].map(x=>x.id).filter(Boolean));let k=0;st.forEach(x=>{if(x.id)return;while(used.has('st'+k))k++;x.id='st'+k;used.add(x.id)});
-    if(await savePlan(c,[...st,...keep]))toast('진행 단계를 다시 잡았어요')}});
+    await done([...st,...keep],'진행 단계를 다시 잡았어요')}});

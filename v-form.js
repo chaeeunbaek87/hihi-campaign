@@ -2,95 +2,80 @@
    1) 기본 양식(CF_TPL): '모듈별 행사 취합' 엑셀과 같은 구성 · 문구 · 탭
    2) cf_scan(문서): 기획전 화면(HTML)에서 구분 · 모듈 · 탭을 읽음 → 취합 표 자동 만들기, 캠페인 기획의 구성 바로가기, 상품 화면의 모듈 표시에 같이 씀
    3) 양식 수정: 상품 화면 안에서 바로 구분 · 이름 · 안내 · 탭을 고침 (팝업 없음 · 완료를 눌러야 저장)
-   4) 화면 보며 등록: 상품 화면 왼쪽에 기획전 화면 · 누르면 그 모듈의 표가 열림 */
+   4) 화면 보며 등록: 상품 · 라이브 화면 왼쪽에 기획전 화면과 구성 목록 · 누르면 오른쪽 칸이 그 모듈의 표로 바뀜 (화면은 그대로) */
 css(`
 /* 폰 옆 스크롤 막대 · 구성 바로가기 */
-.pc-pw{display:flex;align-items:stretch;gap:10px;width:100%}
-.pc-left{align-items:flex-start!important;width:100%;max-width:572px;margin:0 auto}
+.pc-pw{display:flex;align-items:stretch;gap:12px;width:100%}
+.pc-left{align-items:flex-start!important;width:100%;max-width:606px;margin:0 auto}
 .pc-pw .pc-phone{width:410px;flex:0 1 410px}
 .ph-tr{position:relative;flex:none;width:10px;margin:44px 0;border-radius:5px;background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.1));cursor:pointer;touch-action:none}
 .ph-tr i{position:absolute;left:0;right:0;top:0;min-height:36px;border-radius:5px;background:light-dark(#A9A9B0,#6C6C72);cursor:grab}
 .ph-tr:hover i,.ph-tr.drag i{background:var(--ink)}
 .ph-tr.drag i{cursor:grabbing}
-.ph-ix{position:relative;flex:none;width:132px}
+.ph-ix{position:relative;flex:none;width:160px}
 .ph-ix>div{position:absolute;inset:36px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .ph-ix>div::-webkit-scrollbar{display:none}
-.ph-ix button{display:block;width:100%;padding:5px 8px;border:0;border-radius:7px;background:none;color:var(--ink2);font-size:12px;line-height:16px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ph-ix button b{display:block;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
-.ph-ix button.s{padding:3px 8px 3px 16px}
+.ph-ix.mu>div{--mu:34px}.ph-ix.md>div{--md:34px}
+.ph-ix:is(.mu,.md)>div{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--mu,0px),#000 calc(100% - var(--md,0px)),transparent);mask-image:linear-gradient(to bottom,transparent,#000 var(--mu,0px),#000 calc(100% - var(--md,0px)),transparent)}
+.ph-ix button{display:block;width:100%;padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--ink2);font-size:13.5px;line-height:18px;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
+.ph-ix button b{display:block;color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.ph-ix button.s{padding:4px 10px 4px 18px}
 .ph-ix button:hover{background:var(--hover);color:var(--ink)}
 .ph-ix button.on{background:var(--sel);color:var(--ink);font-weight:600}
 /* 화면 보며 등록 */
 .cf-g{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
-.cf-g.p{grid-template-columns:324px minmax(0,1fr)}
-@media (max-width:1399px){.cf-g.p{grid-template-columns:270px minmax(0,1fr);gap:16px}}
-@media (min-width:1600px){.cf-g.p{grid-template-columns:384px minmax(0,1fr)}}
-.cf-ph{position:sticky;top:84px}
-.cf-cap{display:flex;align-items:center;justify-content:space-between;height:24px;margin:0 20px 8px 6px;font-size:12.5px;color:var(--ink2)}
-.cf-cap b{color:var(--ink);font-weight:600}
-.cf-dv{display:flex;gap:8px;height:calc(var(--vh) - 136px);min-height:460px}
-.cf-dv .ph-tr{margin:24px 0}
-.cf-vp{position:relative;flex:1;border:6px solid #111;border-radius:34px;background:#fff;overflow:hidden;color-scheme:light}
+.cf-g.p{grid-template-columns:522px minmax(0,1fr);gap:28px}
+@media (min-width:2200px){.cf-g.p{grid-template-columns:530px minmax(0,1fr)}}
+.cf-ph{position:sticky;top:102px;min-width:0}
+.cf-dv{display:flex;gap:12px;height:min(calc(var(--vh) - 136px),744px);min-height:480px}
+.cf-dv .ph-tr{margin:26px 0}
+.cf-dv .ph-ix{flex:1 1 auto;width:auto;min-width:0}
+.cf-dv .ph-ix>div{inset:8px 0}
+.cf-vp{position:relative;flex:0 0 336px;border:7px solid #111;border-radius:42px;background:#fff;overflow:hidden;color-scheme:light}
 .cf-vp iframe{position:absolute;left:0;top:0;width:390px;border:0;background:#fff;transform-origin:0 0}
 .cf-vp .pc-ld{z-index:0}
-.cf-r{min-width:0}
-/* 취합 표 머리 */
-.cf-top{margin:0 0 14px;padding:14px 18px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}
-.cf-top h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.3px}
-.cf-top ul{margin:6px 0 0;padding:0;list-style:none;color:var(--ink2);font-size:14px;line-height:21px}
+.ph-ix button.z{color:var(--ink3)}.ph-ix button.z b{color:var(--ink3)}
+@media (max-width:1799px){.cf-g.p{grid-template-columns:458px minmax(0,1fr);gap:24px}.cf-vp{flex-basis:304px;border-radius:38px}.cf-dv{height:min(calc(var(--vh) - 136px),680px)}}
+@media (max-width:1599px){.cf-g.p{grid-template-columns:312px minmax(0,1fr);gap:22px}.cf-dv{gap:10px;height:min(calc(var(--vh) - 136px),648px)}.cf-vp{flex-basis:292px;border-width:6px}.cf-dv .ph-ix{display:none}}
+@media (max-width:1359px){.cf-g.p{grid-template-columns:280px minmax(0,1fr);gap:18px}.cf-vp{flex-basis:260px;border-radius:34px}.cf-dv{height:min(calc(var(--vh) - 136px),580px)}}
+/* 공통 안내 (목록 맨 위) */
+.cf-top{margin:0 -28px;padding:20px 28px;border-bottom:1px solid var(--ln)}
+.cf-top h2{margin:0;font-size:17px;line-height:25px;font-weight:700;letter-spacing:-.3px}
+.cf-top ul{margin:6px 0 0;padding:0;list-style:none;color:var(--ink2);font-size:14.5px;line-height:23px}
 .cf-top li{overflow-wrap:anywhere}
 .cf-top li::before{content:'ㆍ'}
-.cf-top textarea{display:block;width:100%;margin-top:8px}
-/* 모듈 안내 (표 위) */
-.cf-gd{margin:0 0 12px;padding:14px 18px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}
-.cf-gh{display:flex;align-items:center;gap:16px}.cf-gh>div{flex:1;min-width:0}
-.cf-gd h3{margin:0;font-size:14.5px;line-height:21px;font-weight:600}
-.cf-gd h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.2px}
-.cf-gd h2 small{margin-left:8px;color:var(--ink2);font-size:13.5px;font-weight:500;letter-spacing:0}
-.cf-gd>p:first-child,.cf-gh>div>p:first-child{margin-top:0!important}
-.cf-gd p{margin:5px 0 0;font-size:14.5px;line-height:21px;white-space:pre-line;overflow-wrap:anywhere}
-.cf-pt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:var(--ink2)}
-.cf-pt span{flex:none}
-.cf-pt code{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit;color:var(--ink)}
-/* 표 안 구분 칸 · 예시 줄 */
-.co-grid tr td.cat.cat{height:auto;padding:10px;white-space:normal;background:var(--th);vertical-align:top;font-size:12.5px;line-height:19px;color:var(--ink2);overflow-wrap:anywhere}
-.co-grid td.cat>div{position:sticky;top:42px}
-.co-grid td.cat b{display:block;margin-bottom:4px;color:var(--ink);font-size:13px}
-.co-grid td.cat span{display:block}
-.co-grid tr.co-ex td{padding:0 8px;height:30px;background:light-dark(#FAFAFB,#19191B);color:var(--ink3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.co-grid tr.co-ex td.n{padding:0;font-size:11px}
-/* 목록 */
-.rt.co-mt td.sec{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rt.co-mt td small.cf-d{display:block;margin-top:2px;font-size:12px;line-height:17px;color:var(--ink2);white-space:normal}
-.rt.co-mt tr.see td{background:light-dark(#EEF5FF,#14202E)}
-.rt.co-mt tr.g0 td{border-top:1px solid var(--ln)}
+.cf-top textarea{display:block;width:100%;margin-top:10px}
+#cfEdit .cf-top{margin:0 0 14px;padding:0;border:0}
 /* 바로 편집 */
 .cf-ed{display:grid;gap:0}
 .cf-e{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}
 .cf-e:focus-within{border-color:var(--tint)}
+.cf-h{margin:0 0 14px;font-size:18px;line-height:26px;font-weight:700;letter-spacing:-.3px}
 .cf-l1{display:grid;grid-template-columns:104px minmax(0,1fr) 172px;gap:8px}
-.cf-i{width:100%;height:34px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:var(--fill);color:var(--ink);font-size:13.5px;outline:none}
-textarea.cf-i{height:auto;min-height:34px;padding:7px 10px;line-height:20px;resize:none;field-sizing:content}
+.cf-l1 select{appearance:none;-webkit-appearance:none;padding-right:28px;cursor:pointer;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238E8E93' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center/9px 6px}
+.cf-i{width:100%;height:38px;padding:0 11px;border:1px solid transparent;border-radius:8px;background:var(--fill);color:var(--ink);font-size:15px;outline:none}
+textarea.cf-i{height:auto;min-height:38px;padding:7px 11px;line-height:22px;resize:none;field-sizing:content}
 .cf-i:focus{border-color:var(--tint);background:var(--pn)}
 .cf-i.b{font-weight:600}
 .cf-e .cf-i::placeholder{color:var(--ink3)}
 .cf-l2{margin-top:8px}
 .cf-l3{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 2px;margin-top:8px}
-.cf-t{position:relative;width:138px;padding:3px 22px 4px 4px;border:1px solid var(--ln);border-radius:9px;background:var(--pn)}
+.cf-t{position:relative;min-width:132px;max-width:min(100%,420px);padding:5px 26px 6px 6px;border:1px solid var(--ln);border-radius:9px;background:var(--pn)}
 .cf-t:focus-within{border-color:var(--tint)}
-.cf-t input{display:block;width:100%;height:23px;padding:0 5px;border:0;border-radius:5px;background:none;color:var(--ink);font-size:13px;font-weight:600;outline:none}
-.cf-t input+input{height:19px;color:var(--ink2);font-size:11.5px;font-weight:400}
+.cf-t input{display:block;width:auto;min-width:100%;max-width:100%;height:25px;padding:0 5px;border:0;border-radius:5px;background:none;color:var(--ink);font-size:14.5px;font-weight:600;outline:none;field-sizing:content}
+.cf-t input+input{height:21px;color:var(--ink2);font-size:13px;font-weight:400}
 .cf-t input::placeholder{color:var(--ink3);font-weight:400}
-.cf-t button{position:absolute;top:4px;right:3px;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:none;color:var(--ink3)}
-.cf-t button:hover{color:var(--red)}
-.cf-t button svg{width:10px;height:10px}
-.cf-p{display:grid;place-items:center;align-self:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink3)}
+.cf-t button{position:absolute;top:4px;right:3px;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:none;color:var(--ink2)}
+.cf-t button:hover{background:var(--hover);color:var(--red)}
+.cf-t button svg{width:12px;height:12px}
+.cf-p{display:inline-flex;align-items:center;justify-content:center;gap:5px;align-self:center;min-width:24px;height:24px;padding:0;border:0;border-radius:12px;background:none;color:var(--ink2);font-size:13.5px;font-weight:600;white-space:nowrap}
+.cf-p:last-child{height:30px;margin-left:8px;padding:0 13px 0 10px;border-radius:15px;background:var(--fill);color:var(--ink)}
 .cf-p:hover{background:var(--tint);color:var(--on)}
 .cf-p svg{width:13px;height:13px}
-.cf-l4{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;color:var(--ink2);font-size:12.5px}
+.cf-l4{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;color:var(--ink2);font-size:14px}
 .cf-l4 label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .cf-l4 label.f{flex:1 1 240px}
-.cf-l4 .cf-i{width:58px;height:28px;font-size:13px;text-align:center}
+.cf-l4 .cf-i{width:62px;height:34px;font-size:14.5px;text-align:center}
 .cf-l4 .f .cf-i{width:auto;flex:1;min-width:0;text-align:left}
 .cf-a{display:flex;flex-direction:column;gap:2px}
 .cf-a button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:none;color:var(--ink2)}
@@ -98,11 +83,22 @@ textarea.cf-i{height:auto;min-height:34px;padding:7px 10px;line-height:20px;resi
 .cf-a button.r:hover{color:var(--red)}
 .cf-a button:disabled{opacity:.25;cursor:default}
 .cf-a svg{width:14px;height:14px}
-.cf-in{display:flex;align-items:center;gap:8px;width:100%;height:26px;padding:0 14px;border:0;background:none;color:var(--ink3);font-size:12px;font-weight:600}
+.cf-in{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 14px;border:0;background:none;color:var(--ink2);font-size:13.5px;font-weight:600}
 .cf-in::before,.cf-in::after{content:'';flex:1;border-top:1px dashed var(--ln)}
 .cf-in svg{width:12px;height:12px}
 .cf-in:hover{color:var(--ink)}.cf-in:hover::before,.cf-in:hover::after{border-color:var(--ink)}
-.cf-sv{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 0;background:linear-gradient(to bottom,transparent,var(--pcbg,var(--bg)) 35%)}
+.cf-sv{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 0;background:linear-gradient(to bottom,transparent,var(--pn) 35%)}
+/* 스크롤 칸의 아래 여백까지 덮어 뒤 내용이 비치지 않게 */
+@media (min-width:900px){.co-pb>.cf-sv{bottom:-36px;margin-bottom:-36px;padding:26px 0 20px;background:linear-gradient(to bottom,transparent,var(--pn) 24px)}}
+@media (min-width:900px){.co-pb>.cf-sv{display:none}}
+.cf-hb{display:inline-flex;align-items:center;gap:10px}
+.cf-pl{margin:0 0 6px}
+.cf-dx{margin-top:26px;padding-top:20px;border-top:1px solid var(--ln)}
+.cf-dx h3{margin:0 0 6px;font-size:16px;line-height:24px;font-weight:700}
+.cf-dx>div{display:flex;align-items:center;gap:14px;min-height:48px;font-size:15px}
+.cf-dx>div+div{border-top:1px solid var(--ln)}
+.cf-dx b{flex:0 1 auto;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.cf-dx span{flex:1;color:var(--ink2);font-size:14px;white-space:nowrap}
 /* 처음 시작 */
 .cf-st{padding:36px 28px;border:1px solid var(--ln);border-radius:14px;background:var(--pn);text-align:center}
 .cf-st h2{margin:0 0 18px;font-size:18px;font-weight:700;letter-spacing:-.3px}
@@ -114,10 +110,10 @@ textarea.cf-i{height:auto;min-height:34px;padding:7px 10px;line-height:20px;resi
 .cf-st button.k small{color:inherit;opacity:.72}
 .cf-st button.k .chev{color:var(--on)}
 .cf-st .chev{flex:none;width:8px;height:14px}
-@media (max-width:1339px){.pc-grid{grid-template-columns:minmax(0,1fr)!important}.pc-left,.pc-right{position:static!important}.pc-right{height:auto!important;min-height:0!important;max-height:none!important}.pc-list{overflow:visible!important}}
-@media (min-width:1340px){.pc-grid{grid-template-columns:572px minmax(0,560px)!important;justify-content:center}.pc-grid.md{grid-template-columns:572px minmax(0,1fr)!important}}
-@media (min-width:1800px){.pc-grid.w3{grid-template-columns:572px minmax(340px,440px) minmax(360px,1fr)!important}}
-@media (max-width:899px){.cf-sv{flex-wrap:wrap}.cf-sv>.pill:first-child:not([data-a=cfCancel]){flex:1 0 100%}.ph-ix,.ph-tr{display:none}#pcFrame,.pc-vp>iframe{zoom:.83}.cf-l1{grid-template-columns:84px minmax(0,1fr)}.cf-l1 select{grid-column:1/-1}.cf-st{padding:28px 16px}}
+@media (max-width:1179px){.pc-left,.pc-right{position:static!important}.pc-right{height:auto!important;min-height:0!important;max-height:none!important}.pc-list{overflow:visible!important}}
+@media (min-width:1180px) and (max-width:1399px){.pc-grid{grid-template-columns:480px minmax(0,1fr);gap:28px}.pc-pw .pc-phone{flex-basis:328px;border-radius:52px}.pc-pw .pc-scr{border-radius:43px}.pc-pw .pc-sb{padding:4px 18px 0 28px}.pc-pw .pc-sb i{top:12px;width:98px;height:31px;margin-left:-49px}.pc-pw .ph-ix{width:118px}#pcFrame,.pc-vp>iframe{zoom:.79}}
+@media (min-width:1400px){.pc-grid{grid-template-columns:606px minmax(0,1fr)}}
+@media (max-width:899px){#app .cf-hb{display:none}.cf-top{margin:0 -16px;padding:18px 16px}.cf-sv{bottom:calc(52px + env(safe-area-inset-bottom));flex-wrap:wrap;background:linear-gradient(to bottom,transparent,var(--pn) 16px)}.cf-sv>.pill:first-child:not([data-a=cfCancel]){flex:1 0 100%}.ph-ix,.ph-tr{display:none}#pcFrame,.pc-vp>iframe{zoom:.83}.cf-l1{grid-template-columns:104px minmax(0,1fr)}.cf-l1 select{grid-area:1/2}.cf-l1 [data-cf=name]{grid-column:1/-1}.cf-st{padding:28px 16px}}
 `);
 
 /* ───────── 1. 기본 양식 (취합 엑셀 '① 모듈별 행사 취합' 그대로) ─────────
@@ -147,17 +143,25 @@ function cf_fix(m){if(m.fm||!/^h27m\d\d$/.test(m.id||''))return m;const t=CF_TPL
   const H={};(t.t||[]).forEach(([n,h])=>{H[n]=h||''});
   return {...m,name:t.n,sub:t.s||'',guide:t.d,min:t.m||m.min||0,...(t.img?{img:1}:{}),tabs:(m.tabs||[]).map(x=>x.n in H?{...x,hint:H[x.n]}:x)}}
 /* 표에 미리 만들어 두는 줄 수 · 탭별 40줄 (LOOK · 딜 · 배너처럼 개수가 정해진 모듈은 엑셀과 같은 줄 수) */
-function cf_ln(m,tab){if(+m.ln>0)return Math.min(200,+m.ln);switch(ct(m)){case 'look':return /추가/.test(tab||'')?6:3;case 'deal':return 3;case 'pick':return 3;case 'banner':return 4;case 'live':return 7;case 'evt':return 10;
+function cf_ln(m,tab){if(+m.ln>0)return Math.min(200,+m.ln);switch(ct(m)){case 'look':return /추가/.test(tab||'')?6:3;case 'deal':return 3;case 'pick':return 3;case 'banner':return 4;case 'live':case 'excl':return 5;case 'evt':return 3;
   default:return m.kind==='rank'?(m.max||5):40}}
 const CF_KN={tabs:'탭 상품',grid:'상품 (탭 없음)',look:'브랜드 룩 (화보)',rank:'랭킹',pick:'대표 상품',bslide:'기획전 배너 (슬라이드)',banner:'기획전 배너 (1개)',deal:'원데이 특가 (일자별)',live:'라이브'};
-const CF_EX={brand:'나이키',code:'40B0777777',name:'트레이닝 팬츠',promo:'10% 할인 / 10% 적립 등',img:'O / X',price:'50,000',deal:'39,000',qty:'30',title:'나이키 신년 특가',cid:'123459',body:'최대 30% 할인 + 추가 쿠폰',url:'https://hi.thehyundai.com/contents/live/...',copy:'라이브 전용 쿠폰 / 온라인 최저가 등',when:'1/6 (수) 20:00',mdc:'0062',mdn:'가전',bc:'142469',note:''};
+const CF_EX={brand:'나이키',code:'40B0777777',name:'트레이닝 팬츠',promo:'10% 할인',img:'나이키_01.jpg',price:'50,000',deal:'39,000',qty:'30',title:'나이키 신년 특가',cid:'123459',body:'최대 30% 할인 + 추가 쿠폰',url:'https://hi.thehyundai.com/contents/live/...',copy:'라이브 전용 쿠폰 / 온라인 최저가 등',when:'1/6 (수) 20:00',mdc:'0062',mdn:'가전',bc:'142469',note:''};
 function cf_ex(m,k){const t=ct(m);if(t==='evt')return null;if(k==='rank')return '';if(k==='memo'||k==='tab')return '';if(t==='excl'&&k==='brand')return '애플';if(t==='live'&&k==='brand')return '설화수';
   if(k==='period'){const c=C()||{};return '기본 '+[mdS(c.open),mdS(c.close)].filter(Boolean).join(' - ')+' (특이사항 있을 경우만)'}return CF_EX[k]||''}
-const cf_catL=m=>({look:'LOOK 구분',deal:'일자',excl:'구분',evt:'구분'})[ct(m)]||'카테고리 구분';
-const cf_cat=(m,t)=>`<td class="cat" rowspan="999"><div><b>${esc(t.n)}</b>${String(t.hint||'').split(' · ').filter(Boolean).map(x=>`<span>${/^[*(]/.test(x)?'':'- '}${esc(x)}</span>`).join('')}</div></td>`;
 
 function cf_days(c){const n=pd(c.open)&&pd(c.close)?Math.min(31,Math.max(1,Math.round((pd(c.close)-pd(c.open))/864e5)+1)):7;return Array.from({length:n},(_,i)=>{const s=c.open?addD(c.open,i):'';return {n:s?md(s):(i+1)+'일차',hint:'',note:''}})}
 const cf_tab=(n,hint)=>({n,hint:hint||'',note:''});
+/* 일자별 표(런치 딜)의 날짜 탭을 운영 기간에 맞춤 · 이미 맞으면 null
+   기간을 통째로 옮겼으면 n번째 날 → n번째 날, 길이만 바뀌었으면 같은 날짜끼리 (맡은 팀 · 안내도 함께) · 빠진 날에 작성된 줄은 그 날짜 탭에 그대로 남음 */
+function cf_dealMap(m,c){const T=m.tabs||[],D=cf_days(c),N=D.map(d=>d.n);if(!pd(c.open)||T.length===N.length&&T.every((t,i)=>t.n===N[i]))return null;
+  const by=T.length===N.length||!T.some(t=>N.includes(t.n)),mp={};
+  return {mp,tabs:D.map((d,i)=>{const o=by?T[i]:T.find(t=>t.n===d.n);if(!o)return d;if(o.n!==d.n)mp[o.n]=d.n;return {...d,hint:o.hint||'',note:o.note||'',...(Array.isArray(o.team)?{team:o.team}:{})}})}}
+const cf_dealOff=c=>c&&S.cid===c.id&&S.got.mods&&S.got.rows?co_all().filter(m=>m.kind==='deal'&&cf_dealMap(m,c)):[];
+async function cf_dealMv(c){for(const m of cf_dealOff(c)){const q=cf_dealMap(m,c),mv=S.rows.filter(r=>r.mod===m.id&&q.mp[r.tab]).map(r=>[r.id,q.mp[r.tab]]);
+    if(!(await W.upd('mods/'+m.id,{tabs:q.tabs,upd:Date.now()})))return false;
+    for(let i=0;i<mv.length;i+=8)if(!(await Promise.all(mv.slice(i,i+8).map(([id,t])=>W.upd('rows/'+id,{tab:t})))).every(Boolean))return false}
+  return true}
 /* 모듈 문서 하나 · 구역이 바뀌는 첫 모듈에 시간대(또는 구역 이름) 제목을 붙임 */
 function cf_doc(o,first,c){const cl=(KINDS[o.k]||{}).c;return {name:o.n,kind:o.k,code:(KINDS[o.k]||{}).code||'',sec:o.g||'',sub:o.s||'',guide:o.d||'',
   head:first?{type:'chapter',time:/\d{1,2}:\d{2}/.test(o.g||'')?o.g:'',label:o.l||o.g||'',title:o.ti||o.l||o.n,desc:o.de||''}:{type:cl?'mhd':'none',title:o.ti||o.n,desc:''},
@@ -227,34 +231,58 @@ async function cf_afterUp(html,cid){const c=C();if(!c||c.id!==cid||!S.got.mods||
   const rest=S.mods.filter(m=>!ids.has(m.id));if(await cf_create(ds,cid,rest.length?Math.max(...rest.map(m=>m.ord||0)):0))toast(`취합 표 ${ds.length}개를 만들었어요`)}
 
 /* ───────── 3. 바로 편집 ───────── */
-const cf_E=()=>{const e=S.ui.cf_e;return e&&e.cid===S.cid&&A()&&!S.ro?e:null};
-const cf_row=(m,sec)=>({id:m.id,k:co_id('e'),sec:sec||'',name:m.name||'',kind:m.kind,guide:m.guide||'',sub:m.sub||'',folder:m.folder||'',min:m.min||'',ln:m.ln||'',tabs:(m.tabs&&m.tabs.length?m.tabs:[{n:'전체'}]).map(t=>({...t,o:t.n}))});
+/* 고치던 양식은 기획전마다 따로 기억 (다른 기획전 · 화면에 다녀와도 그대로) · 완료를 눌러야 저장 */
+const cf_E=()=>{const e=(S.ui.cf_es||{})[S.cid];return e&&A()&&!S.ro?e:null};
+const cf_setE=(cid,e)=>{const M=S.ui.cf_es||(S.ui.cf_es={});if(e)M[cid]=e;else delete M[cid]};
+const cf_row=(m,sec)=>({id:m.id,k:co_id('e'),sec:sec||'',name:m.name||'',kind:m.kind,guide:m.guide||'',sub:m.sub||'',folder:m.folder||'',min:m.min<0?'0':m.min||'',ln:m.ln||'',tabs:(m.tabs&&m.tabs.length?m.tabs:[{n:'전체'}]).map(t=>({...t,o:t.n}))});
 const cf_new=sec=>({id:'',k:co_id('e'),sec:sec||'',name:'',kind:'tabs',guide:'',sub:'',folder:'',min:'',ln:'',tabs:[{n:'',hint:''}]});
 const cf_sig=r=>JSON.stringify([r.sec,r.name,r.kind,r.guide,r.sub,r.folder,String(r.min),String(r.ln),r.tabs.map(t=>[t.n,t.hint||'',t.o||''])]);
 const cf_notes=c=>c.colNotes!=null?L(c.colNotes):['각 모듈의 기획전 (콘텐츠ID) / 상품코드는 각 담당팀에서 세팅해주시기 바랍니다.',...(L(c.benefits).length?['프로모션 : '+L(c.benefits).map((x,i)=>('①②③④⑤⑥⑦⑧⑨'[i]||'·')+' '+SP(x).filter(Boolean).join(' ')).join(' ')]:[])];
 function cf_open(only,blank){const sec=modSecs(),rows=co_all().map(m=>cf_row(m,sec[m.id]));if(blank&&!rows.length)rows.push(cf_new(''));
-  S.ui.cf_e={cid:S.cid,only:only||'',rows,del:[],old:Object.fromEntries(rows.filter(r=>r.id).map(r=>[r.id,cf_sig(r)])),seq:rows.filter(r=>r.id).map(r=>r.id).join(),notes:cf_notes(C()).join('\n'),notes0:cf_notes(C()).join('\n')};sched()}
+  cf_setE(S.cid,{cid:S.cid,only:only||'',rows,del:[],old:Object.fromEntries(rows.filter(r=>r.id).map(r=>[r.id,cf_sig(r)])),base:JSON.parse(JSON.stringify(Object.fromEntries(rows.filter(r=>r.id).map(r=>[r.id,r])))),seq:rows.filter(r=>r.id).map(r=>r.id).join(),notes:cf_notes(C()).join('\n'),notes0:cf_notes(C()).join('\n')});sched()}
 const co_all=()=>sortedMods().filter(m=>ct(m));
 function cf_eRow(r,i,n,only){const id=`data-k="${r.k}"`,inp=(f,v,ph,cls,al)=>`<input class="cf-i${cls||''}" ${id} data-cf="${f}" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(al||ph)}" autocomplete="off">`;
-  const tabs=r.kind==='deal'?'':`<div class="cf-l3">${r.tabs.map((t,j)=>`<span class="cf-t"><input ${id} data-cf="tn" data-j="${j}" value="${esc(t.n)}" placeholder="탭 이름" aria-label="탭 이름" autocomplete="off"><input ${id} data-cf="th" data-j="${j}" value="${esc(t.hint||'')}" placeholder="예시 품목" aria-label="예시 품목" autocomplete="off">${r.tabs.length>1?`<button type="button" data-a="cfTabDel" ${id} data-j="${j}" aria-label="탭 삭제" title="탭 삭제">${IC.x}</button>`:''}</span><button type="button" class="cf-p" data-a="cfTabAdd" ${id} data-j="${j}" aria-label="여기에 탭 추가" title="여기에 탭 추가">${IC.plus}</button>`).join('')}</div>`;
-  return `<div class="cf-e" data-e="${r.k}"><div><div class="cf-l1">${inp('sec',r.sec,'구분',' b')}${inp('name',r.name,'모듈 이름',' b')}<select class="cf-i" ${id} data-cf="kind" aria-label="유형">${Object.entries(CF_KN).map(([k,l])=>`<option value="${k}"${k===r.kind?' selected':''}>${l}</option>`).join('')}</select></div><div class="cf-l2"><textarea class="cf-i" rows="1" ${id} data-cf="guide" placeholder="안내 문구" aria-label="안내 문구">${esc(r.guide)}</textarea></div>${tabs}<div class="cf-l4"><label>탭별 줄 ${inp('ln',r.ln||cf_ln({kind:r.kind,max:0},''),'40','','탭별 줄 수')}</label><label>최소 ${inp('min',r.min,'0','','탭별 최소 개수')}개</label><label class="f">이미지 폴더 ${inp('folder',r.folder,'예: 1. LOOK','','이미지 폴더')}</label></div></div>${only?'':`<div class="cf-a"><button type="button" data-a="cfMv" ${id} data-d="-1" aria-label="위로" title="위로"${i?'':' disabled'}>${PC_I.au}</button><button type="button" data-a="cfMv" ${id} data-d="1" aria-label="아래로" title="아래로"${i<n-1?'':' disabled'}>${PC_I.ad}</button><button type="button" class="r" data-a="cfDel" ${id} aria-label="모듈 삭제" title="모듈 삭제">${IC.x}</button></div>`}</div>`}
+  const tabs=r.kind==='deal'?'':`<div class="cf-l3">${r.tabs.map((t,j)=>`<span class="cf-t"><input ${id} data-cf="tn" data-j="${j}" value="${esc(t.n)}" placeholder="탭 이름" aria-label="탭 이름" autocomplete="off"><input ${id} data-cf="th" data-j="${j}" value="${esc(t.hint||'')}" placeholder="예시 품목" aria-label="예시 품목" autocomplete="off">${r.tabs.length>1?`<button type="button" data-a="cfTabDel" ${id} data-j="${j}" aria-label="탭 삭제" title="탭 삭제">${IC.x}</button>`:''}</span><button type="button" class="cf-p" data-a="cfTabAdd" ${id} data-j="${j}" aria-label="여기에 탭 추가" title="여기에 탭 추가">${IC.plus}${j===r.tabs.length-1?'탭 추가':''}</button>`).join('')}</div>`;
+  return `<div class="cf-e" data-e="${r.k}"><div><div class="cf-l1">${inp('sec',r.sec,'구분',' b')}${inp('name',r.name,'모듈 이름',' b')}<select class="cf-i" ${id} data-cf="kind" aria-label="유형">${Object.entries(CF_KN).map(([k,l])=>`<option value="${k}"${k===r.kind?' selected':''}>${l}</option>`).join('')}</select></div><div class="cf-l2"><textarea class="cf-i" rows="1" ${id} data-cf="guide" placeholder="안내 문구" aria-label="안내 문구">${esc(r.guide)}</textarea></div>${tabs}<div class="cf-l4"><label>${r.kind==='rank'?'순위 수':r.kind==='deal'?'일자별 줄':r.tabs.length>1?'탭별 줄':'줄 수'} ${inp('ln',r.ln||cf_ln({kind:r.kind,max:0},''),'40','','탭별 줄 수')}</label>${/^(tabs|grid|look)$/.test(r.kind)?`<label>최소 ${inp('min',r.min||(r.kind==='look'?3:''),'0','','탭별 최소 개수')}개</label>`:''}<label class="f">이미지 폴더 ${inp('folder',r.folder,'예: 1. LOOK','','이미지 폴더')}</label></div></div>${only?'':`<div class="cf-a"><button type="button" data-a="cfMv" ${id} data-d="-1" aria-label="위로" title="위로"${i?'':' disabled'}>${PC_I.au}</button><button type="button" data-a="cfMv" ${id} data-d="1" aria-label="아래로" title="아래로"${i<n-1?'':' disabled'}>${PC_I.ad}</button><button type="button" class="r" data-a="cfDel" ${id} aria-label="모듈 삭제" title="모듈 삭제">${IC.x}</button></div>`}</div>`}
 function cf_edHTML(){const e=cf_E(),xs=e.only?e.rows.filter(r=>r.id===e.only):e.rows,ins=k=>e.only?'':`<button type="button" class="cf-in" data-a="cfAdd" data-k="${k}">${IC.plus}모듈 추가</button>`;
-  return `${e.only?'':`<div class="cf-top gx"><h2>${esc(cf_ttl(C()))}</h2><textarea class="cf-i" rows="2" data-cf="notes" aria-label="공통 안내">${esc(e.notes)}</textarea></div>`}<div class="cf-ed gx" id="cfEd">${ins('')}${xs.map((r,i)=>cf_eRow(r,i,xs.length,e.only)+ins(r.k)).join('')}</div><div class="cf-sv">${!e.only&&S.draft&&S.draft.html?'<button type="button" class="pill" data-a="cfPull">캠페인 화면에서 새 구성 가져오기</button>':''}<span class="co-sp"></span><button type="button" class="pill" data-a="cfCancel">취소</button><button type="button" class="co-save" data-a="cfSave"${e.busy?' disabled':''}>${e.busy?'저장 중':'완료'}</button></div>`}
+  /* 작성된 항목이 있는 채로 지운 모듈 (되살리면 항목도 함께 돌아옴) */
+  const dx=e.only?[]:(S.modX||[]).filter(m=>ct(m)).sort((a,b)=>(a.ord||0)-(b.ord||0));
+  return `${e.only?'<h2 class="cf-h">양식 수정</h2>':`<div class="cf-top gx"><h2>${esc(cf_ttl(C()))}</h2><textarea class="cf-i" rows="2" data-cf="notes" aria-label="공통 안내">${esc(e.notes)}</textarea></div>${S.draft&&S.draft.html?'<div class="cf-pl"><button type="button" class="co-mb" data-a="cfPull">캠페인 화면에서 새 구성 가져오기</button></div>':''}`}<div class="cf-ed gx" id="cfEd">${ins('')}${xs.map((r,i)=>cf_eRow(r,i,xs.length,e.only)+ins(r.k)).join('')}</div>${dx.length?`<div class="cf-dx"><h3>지운 모듈</h3>${dx.map(m=>`<div><b>${esc(m.name||'이름 없음')}</b><span>항목 ${S.rows.filter(r=>r.mod===m.id).length}건</span><button type="button" class="co-mb" data-a="cfBack" data-id="${esc(m.id)}">되살리기</button></div>`).join('')}</div>`:''}<div class="cf-sv">${cf_hdB()}</div>`}
+/* 취소 · 완료 (다른 화면처럼 오른쪽 위 · 휴대폰은 아래에 붙어 따라다님) */
+const cf_hdB=()=>{const e=cf_E();return !e?'':`<span class="sv-st cf-stt">${cf_dt(e)?'저장 전':''}</span><button type="button" class="ed-b" data-a="cfCancel"${e.busy?' disabled':''}>취소</button><button type="button" class="ed-b on" data-a="cfSave"${e.busy?' disabled':''}>${e.busy?'저장 중':'완료'}</button>`};
+const cf_hdUp=()=>{const h=document.querySelector('#app .cf-hb');if(h)h.innerHTML=cf_hdB()};
+const cf_stUp=()=>document.querySelectorAll('#app .cf-stt').forEach(x=>{const e=cf_E();x.textContent=e&&cf_dt(e)?'저장 전':''});
+/* 저장 전인 양식을 두고 다른 화면 · 기획전으로 가면 알려 줌 (글은 그대로 남아 있음) */
+function cf_left(cid){const e=(S.ui.cf_es||{})[cid];if(!e||e.busy||!cf_dt(e))return;toast('양식 수정이 아직 저장 전이에요',{t:'돌아가기',f:()=>{if(S.cid!==cid){S.cid=cid;LS.set('camp',cid);subCamp(cid)}if(e.only)S.view={id:e.only};if(S.route==='collect-products'){sched();return}if(e.only)S.pv={id:e.only};go('collect-products')}})}
 const cf_ttl=c=>`[ ${c.name} (${[mdS(c.open),mdS(c.close)].filter(Boolean).join(' - ')}) ] 모듈별 행사 취합`;
 const cf_topHTML=()=>{const c=C();return `<div class="cf-top"><h2>${esc(cf_ttl(c))}</h2><ul>${cf_notes(c).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`};
 function cf_startHTML(){const d=S.draft&&S.draft.html;return `<div class="cf-st"><h2>취합 표를 만들어 주세요</h2><div>${d?`<button type="button" class="k" data-a="cfAuto"><span>캠페인 화면에 맞춰 만들기<small>${esc(S.draft.name||'올린 HTML')}에서 구분 · 모듈 · 탭을 읽어요</small></span>${IC.chev}</button>`:''}<button type="button" class="${d?'':'k'}" data-a="cfTpl"><span>기본 양식으로 만들기<small>HiHi 2027과 같은 구성 ${CF_TPL.length}개 · 탭별 40줄</small></span>${IC.chev}</button>${d?'':`<button type="button" data-a="go" data-t="plan-camp"><span>캠페인 화면 올리고 자동으로 만들기<small>캠페인 기획에서 HTML 초안을 올려요</small></span>${IC.chev}</button>`}<button type="button" data-a="cfBlank"><span>직접 만들기</span>${IC.chev}</button></div></div>`}
+/* 고치기 시작한 뒤 다른 담당자가 바꾼 내용에 내가 바꾼 칸만 얹음 (탭도 하나씩 비교) */
+function cf_merge(e,rows){const sec=modSecs(),tr=v=>String(v==null?'':v).trim(),sg=l=>JSON.stringify(l.map(t=>[tr(t.n),tr(t.hint)]));
+  return rows.map(r=>{const m=S.mods.find(x=>x.id===r.id),b=(e.base||{})[r.id];if(!m||!b)return r;const cur=cf_row(m,sec[m.id]),o={...r};
+    ['sec','name','kind','guide','sub','folder','min','ln'].forEach(f=>{if(tr(r[f])===tr(b[f]))o[f]=cur[f]});
+    if(sg(r.tabs)===sg(b.tabs))o.tabs=cur.tabs;
+    else if(sg(cur.tabs)!==sg(b.tabs)){const B=new Map(b.tabs.map(t=>[t.n,t])),N=new Map(cur.tabs.map(t=>[t.n,t]));
+      const ts=r.tabs.map(t=>{const b0=t.o?B.get(t.o):null,n0=t.o?N.get(t.o):null;if(!b0)return t;const hs=tr(t.hint)===tr(b0.hint);if(!n0)return tr(t.n)===tr(b0.n)&&hs?null:t;return hs?{...t,hint:n0.hint||''}:t}).filter(Boolean);
+      cur.tabs.forEach((t,i)=>{if(B.has(t.n)||ts.some(x=>x.n===t.n))return;let p=-1;for(let j=i-1;j>=0&&p<0;j--)p=ts.findIndex(x=>(x.o||x.n)===cur.tabs[j].n);ts.splice(p+1,0,t)});if(ts.length)o.tabs=ts}
+    return o})}
 async function cf_save(){const e=cf_E(),c=C();if(!e||e.busy)return;
-  const rows=e.rows.map(r=>({...r,name:r.name.trim(),sec:r.sec.trim(),tabs:r.tabs.map(t=>({...t,n:String(t.n||'').trim(),hint:String(t.hint||'').trim()})).filter(t=>t.n||t.o)})).filter(r=>r.id||r.name||r.guide.trim()||r.tabs.some(t=>t.n));
-  for(const r of rows){if(!r.name){toast('모듈 이름을 적어 주세요');return}r.tabs=r.tabs.filter(t=>t.n);if(!r.tabs.length)r.tabs=[cf_tab('전체')];const ns=r.tabs.map(t=>t.n);if(new Set(ns).size!==ns.length){toast(`${r.name}: 탭 이름이 겹쳐요`);return}}
-  const byId=Object.fromEntries(S.mods.map(m=>[m.id,m]));
+  const raw=e.rows.map(r=>({...r,name:r.name.trim(),sec:r.sec.trim(),tabs:r.tabs.map(t=>({...t,n:String(t.n||'').trim(),hint:String(t.hint||'').trim()})).filter(t=>t.n||t.o)})).filter(r=>r.id||r.name||r.guide.trim()||r.tabs.some(t=>t.n));
+  for(const r of raw){if(!r.name){toast('모듈 이름을 적어 주세요');return}r.tabs=r.tabs.filter(t=>t.n);if(!r.tabs.length)r.tabs=[cf_tab('전체')];const ns=r.tabs.map(t=>t.n);if(new Set(ns).size!==ns.length){toast(`${r.name}: 탭 이름이 겹쳐요`);return}}
+  let rows=cf_merge(e,raw),byId=Object.fromEntries(S.mods.map(m=>[m.id,m]));
   /* 작성된 항목이 있는 탭 · 모듈을 지우면 한 번 물어봄 */
-  let lost=0;rows.forEach(r=>{const m=byId[r.id];if(!m||r.kind==='deal')return;const keep=new Set(r.tabs.map(t=>t.o));(m.tabs||[]).forEach(t=>{if(!keep.has(t.n))lost+=S.rows.filter(x=>x.mod===m.id&&x.tab===t.n).length})});e.del.forEach(id=>{lost+=S.rows.filter(x=>x.mod===id).length});
-  if(lost&&!(await ask('지운 탭 · 모듈에 작성된 항목이 있어요',`작성된 ${lost}건은 지워지지 않지만 새 표에는 들어가지 않아요.`,'계속',1)))return;
-  e.busy=1;cf_paint();let ok=true;const put=async p=>{if(ok&&!(await p))ok=false};
+  let lost=0,lm=0;rows.forEach(r=>{const m=byId[r.id];if(!m||r.kind==='deal')return;const keep=new Set(r.tabs.map(t=>t.o));(m.tabs||[]).forEach(t=>{if(!keep.has(t.n))lost+=S.rows.filter(x=>x.mod===m.id&&x.tab===t.n).length})});e.del.forEach(id=>{lm+=S.rows.filter(x=>x.mod===id).length});
+  if(lm&&!(await ask('항목이 작성된 모듈을 지울까요?',`작성된 ${lm}건도 함께 안 보여요. 양식 수정 맨 아래 '지운 모듈'에서 되살릴 수 있어요.`,'지우기',1)))return;
+  if(lost&&!(await ask('항목이 작성된 탭을 지울까요?',`작성된 ${lost}건은 지워지지 않고, 그 탭 이름으로 맨 뒤에 남아 있어요.`,'지우기',1)))return;
+  /* 유형을 바꾸면 새 유형에 없는 칸은 안 보임 (글은 그대로 보관) */
+  const kn0=rows.map(r=>{const m=byId[r.id];if(!m||m.kind===r.kind)return null;const F=new Set(co_F({kind:r.kind}).map(x=>x[0])),D=r.kind==='deal'?new Set(cf_days(c).map(t=>t.n)):null,k=S.rows.filter(x=>x.mod===m.id&&(D&&!D.has(x.tab)||Object.keys(x.f||{}).some(y=>!F.has(y)&&String(x.f[y]==null?'':x.f[y]).trim()))).length;return k?r.name+' '+k+'건':null}).filter(Boolean);
+  if(kn0.length&&!(await ask('유형을 바꿀까요?',`이미 작성된 ${kn0.join(', ')}은 새 유형에 없는 칸이나 탭이 있어 일부가 안 보여요. 유형을 되돌리면 그대로 돌아와요.`,'바꾸기')))return;
+  if(lost||lm||kn0.length){rows=cf_merge(e,raw);byId=Object.fromEntries(S.mods.map(m=>[m.id,m]))}
+  e.busy=1;cf_paint();cf_hdUp();let ok=true;const put=async p=>{if(ok&&!(await p))ok=false};
   try{
-    for(const id of e.del)if(byId[id])await put(W.del('mods/'+id));
+    for(const id of e.del)if(byId[id])await put(S.rows.some(x=>x.mod===id)?W.upd('mods/'+id,{del:Date.now()}):W.del('mods/'+id));
     /* 순서: 원래 자리들을 새 순서대로 다시 나눠 갖고, 새 모듈은 앞 모듈 바로 뒤에 */
-    const live=rows.filter(r=>!r.id||byId[r.id]),full=sortedMods().filter(m=>!e.del.includes(m.id)),slots=full.filter(m=>ct(m)&&live.some(r=>r.id===m.id)),seq=live.filter(r=>r.id),pos=new Map();
+    const live=rows.filter(r=>!r.id||byId[r.id]),full=sortedMods().filter(m=>!e.del.includes(m.id)),slots=full.filter(m=>ct(m)&&live.some(r=>r.id===m.id)),seq0=live.filter(r=>r.id),same=e.seq.split(',').filter(id=>seq0.some(r=>r.id===id)).join()===seq0.map(r=>r.id).join(),seq=same?slots.map(m=>seq0.find(r=>r.id===m.id)):seq0,pos=new Map();
     slots.forEach((m,i)=>pos.set(m.id,seq[i]));const order=[],put1=r=>order.push({r,id:r.id});let li=0;
     const news=()=>{while(li<live.length&&!live[li].id)put1(live[li++])};
     if(!slots.length){full.filter(m=>m.kind!=='outro').forEach(m=>order.push({m,id:m.id}));news();full.filter(m=>m.kind==='outro').forEach(m=>order.push({m,id:m.id}))}
@@ -263,51 +291,56 @@ async function cf_save(){const e=cf_E(),c=C();if(!e||e.busy)return;
     /* 순서가 그대로인 것은 번호를 두고, 어긋난 곳부터만 새 번호 */
     let bad=false;const kn=ords.filter(x=>x!=null);for(let i=1;i<kn.length;i++)if(kn[i]<=kn[i-1])bad=true;
     if(bad)order.forEach((o,i)=>{ords[i]=i+1});else order.forEach((o,i)=>{if(ords[i]!=null){prev=ords[i];return}let j=i;while(j<order.length&&ords[j]==null)j++;const nx=j<order.length?ords[j]:(prev||0)+(j-i)+1;ords[i]=(prev||0)+(nx-(prev||0))/(j-i+1);prev=ords[i]});
+    const sec0=modSecs();
     /* 새 순서에서 화면의 시간대로 정해지는 구분과 다를 때만 구분을 따로 저장 */
     const ghost=order.map((o,i)=>({...(o.id?byId[o.id]:{id:o.r.k,head:{type:'none'}}),ord:ords[i]})),inh=modInh(ghost);
     for(let i=0;i<order.length&&ok;i++){const o=order[i],r=o.r,m=o.id?byId[o.id]:null,mv=m&&(m.ord||0)!==ords[i];
       if(!r){if(mv)await put(W.upd('mods/'+m.id,{ord:ords[i]}));continue}
-      const cl=(KINDS[r.kind]||{}).c,auto=inh[m?m.id:r.k],sec=r.sec===auto&&(!m||m.sec==null)?null:r.sec,ch=!m||cf_sig(r)!==e.old[r.id],secCh=m&&sec!==(m.sec==null?null:m.sec);
+      const cl=(KINDS[r.kind]||{}).c,auto=inh[m?m.id:r.k],sec=r.sec===auto&&(!m||m.sec==null)?null:r.sec,ch=!m||cf_sig(r)!==cf_sig(cf_row(m,sec0[m.id])),secCh=m&&sec!==(m.sec==null?null:m.sec);
       if(m&&!ch&&!mv&&!secCh)continue;
       const kc=m&&m.kind!==r.kind,num=v=>+String(v).replace(/\D/g,'')||0,dl=cf_ln({kind:r.kind,max:0},''),ln=num(r.ln);
-      const d={name:r.name,kind:r.kind,guide:r.guide.trim(),sub:r.sub,folder:r.folder.trim(),min:num(r.min),ln:ln===dl?0:ln,ord:ords[i],fm:1,upd:Date.now(),tabs:r.kind==='deal'&&(!m||kc)?cf_days(c):r.tabs.map(t=>({n:t.n,hint:t.hint||'',note:t.note||''}))};
+      const d={name:r.name,kind:r.kind,guide:r.guide.trim(),sub:r.sub,folder:r.folder.trim(),min:r.kind==='look'&&/^\s*0+\s*$/.test(r.min)?-1:num(r.min),ln:ln===dl?0:ln,ord:ords[i],fm:1,upd:Date.now(),tabs:r.kind==='deal'&&(!m||kc)?cf_days(c):r.tabs.map(t0=>{const t=m&&t0.o&&(m.tabs||[]).find(x=>x.n===t0.o)||t0;return {n:t0.n,hint:t0.hint||'',note:t.note||'',...(Array.isArray(t.team)?{team:t.team}:{})}})};
+      if(r.kind==='rank')d.max=d.ln||5;else if(kc)d.max=cl==='product'?40:0;
       if(sec!=null)d.sec=sec;
+      /* 일자별 유형으로 바꾸기 전의 탭 (유형을 되돌리면 그대로 돌아오게) */
+      if(m&&kc&&r.kind==='deal')d.tabs0=m.tabs||[];
       if(!m||kc)d.code=(KINDS[r.kind]||{}).code||'';
-      if(!m)await put(W.set('mods/'+nid('m'),{...d,camp:c.id,max:cl==='product'?(r.kind==='rank'?5:40):0,brandMax:0,head:{type:cl?'mhd':'none',title:r.name,desc:''},xl:[r.sec,r.name].filter(Boolean).join(' '),props:{},set:false}));
-      else{if(!ch&&!secCh)await put(W.upd('mods/'+m.id,{ord:ords[i]}));else await put(W.upd('mods/'+m.id,d));
-        /* 탭 이름을 바꾸면 이미 작성된 항목 · 쓰던 내용도 새 이름으로 옮김 */
-        const ren=Object.fromEntries(r.tabs.filter(t=>t.o&&t.o!==t.n).map(t=>[t.o,t.n]));if(Object.keys(ren).length&&ok){const mvR=S.rows.filter(x=>x.mod===m.id&&ren[x.tab]).map(x=>[x.id,ren[x.tab]]),D=S.ui.co_draft||{},nd={};
-          for(const o1 in ren){const k0=m.id+'|'+o1;if(D[k0]){nd[m.id+'|'+ren[o1]]=D[k0];delete D[k0]}}Object.assign(D,nd);
-          for(let j=0;j<mvR.length&&ok;j+=8){const res=await Promise.all(mvR.slice(j,j+8).map(([id,t])=>W.upd('rows/'+id,{tab:t})));ok=res.every(Boolean)}}}}
+      if(!m)await put(W.set('mods/'+nid('m'),{...d,camp:c.id,max:r.kind==='rank'?d.max:cl==='product'?40:0,brandMax:0,head:{type:cl?'mhd':'none',title:r.name,desc:''},xl:[r.sec,r.name].filter(Boolean).join(' '),props:{},set:false}));
+      else{
+        /* 탭 이름을 바꾸면 이미 작성된 항목도 새 이름으로 옮김 · 바꾼 이름은 ren에 남겨, 그 순간 쓰던 줄과 휴대폰 화면의 예전 탭 이름도 이어지게 (co_rn) */
+        const ren=Object.fromEntries(r.tabs.filter(t=>t.o&&t.o!==t.n).map(t=>[t.o,t.n])),rn=Object.keys(ren).length,mvR=rn?S.rows.filter(x=>x.mod===m.id&&ren[x.tab]).map(x=>[x.id,ren[x.tab]]):[];
+        if(!ch&&!secCh)await put(W.upd('mods/'+m.id,{ord:ords[i]}));else await put(W.upd('mods/'+m.id,rn?{...d,ren}:d));
+        if(rn&&ok){for(let j=0;j<mvR.length&&ok;j+=8){const res=await Promise.all(mvR.slice(j,j+8).map(([id,t])=>W.upd('rows/'+id,{tab:t})));ok=res.every(Boolean)}}}}
     if(!e.only&&e.notes.trim()!==e.notes0.trim())await put(W.upd('camps/'+c.id,{colNotes:L(e.notes)}));
   }finally{e.busy=0}
-  if(!ok){cf_paint();return}S.ui.cf_e=null;toast('저장했어요');cf_blur();sched()}
+  if(!ok){cf_paint();cf_hdUp();return}cf_setE(e.cid,null);toast('저장했어요');cf_blur();sched()}
 const cf_blur=()=>{const a=document.activeElement;if(a&&a.closest&&a.closest('.cf-ed,.cf-top'))a.blur()};
 /* 편집 칸만 다시 그림 · fo: 커서를 둘 칸 */
-function cf_paint(fo){const h=$('#cfEdit');if(!h||!cf_E()){sched();return}h.innerHTML=cf_edHTML();if(fo){const el=h.querySelector(fo);if(el){el.focus();el.scrollIntoView({block:'nearest'})}}}
-const cf_dirty=()=>{const e=cf_E();return !!e&&(e.del.length||e.notes!==e.notes0||e.rows.filter(r=>r.id).map(r=>r.id).join()!==e.seq||e.rows.some(r=>r.id?cf_sig(r)!==e.old[r.id]:r.name||r.guide||r.tabs.some(t=>t.n)))};
+function cf_paint(fo){const h=$('#cfEdit');if(!h||!cf_E()){sched();return}h.innerHTML=cf_edHTML();cf_stUp();if(fo){const el=h.querySelector(fo);if(el){el.focus();el.scrollIntoView({block:'nearest'})}}}
+const cf_dt=e=>!!(e.del.length||e.notes!==e.notes0||e.rows.filter(r=>r.id).map(r=>r.id).join()!==e.seq||e.rows.some(r=>r.id?cf_sig(r)!==e.old[r.id]:r.name||r.guide||r.tabs.some(t=>t.n)));
+const cf_dirty=()=>{const e=cf_E();return !!e&&cf_dt(e)};
 const cf_at=el=>{const e=cf_E();return e?e.rows.findIndex(r=>r.k===el.dataset.k):-1};
 
-/* ───────── 4. 화면 보며 등록 (상품 화면 왼쪽) ───────── */
+/* ───────── 4. 화면 보며 등록 (상품 · 라이브 화면 왼쪽) ───────── */
 const cf_wide=matchMedia('(min-width:1180px)');cf_wide.addEventListener('change',()=>sched());
-const cf_can=()=>cf_wide.matches&&(A()||routeOK('plan-camp'))&&co_mods().length>0;
+const cf_can=()=>cf_wide.matches&&(A()||routeOK('plan-camp'))&&co_all().length>0;
 const cf_on=()=>cf_can()&&LS.get('cfPh',true)!==false;
 const cf_HEAD=`<style id="__cf-css">html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 #__cf{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:0!important;margin:0!important;padding:0!important;z-index:2147483600!important;pointer-events:none!important;font-family:-apple-system,BlinkMacSystemFont,Pretendard,sans-serif;letter-spacing:-.2px}
 #__cf div{position:absolute;left:4px;right:4px;box-sizing:border-box;border:2px dashed rgba(10,132,255,.35);border-radius:12px}
 #__cf div.h{border-color:#0A84FF;background:rgba(10,132,255,.05)}
 #__cf div.s{border:3px solid #0A84FF;background:rgba(10,132,255,.05)}
-#__cf b{position:absolute;right:6px;top:-13px;display:flex;gap:6px;align-items:center;max-width:94%;height:27px;padding:0 11px;border-radius:14px;background:#111;color:#fff;font-size:13.5px;font-weight:600;line-height:27px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:auto;cursor:pointer}
+#__cf b{position:absolute;right:6px;top:-23px;display:flex;gap:6px;align-items:center;max-width:94%;height:27px;padding:0 11px;border-radius:14px;background:#111;color:#fff;font-size:13.5px;font-weight:600;line-height:27px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:auto;cursor:pointer}
 #__cf b span{overflow:hidden;text-overflow:ellipsis}
-#__cf b i{flex:none;font-style:normal;font-weight:700;color:#FF9AA0}#__cf b i.k{color:#8BE3C0}
+#__cf b i{flex:none;font-style:normal;font-weight:700;color:#FF9AA0}#__cf b i.k{color:#8BE3C0}#__cf b i.n{color:#C7C7CC}
 #__cf div.s b{background:#0A84FF}#__cf div.s b i{color:#fff}</style>`;
 const cf_doc0=()=>{const f=$('#cfFr');if(!f||!f._ok)return null;try{return f.contentDocument}catch(e){return null}};
-const cf_phHTML=()=>`<div class="cf-ph"><div class="cf-cap"><b>기획전 화면</b><button type="button" class="lk" data-a="cfPh">접기</button></div><div class="cf-dv"><div class="cf-vp" id="cfVp"><div class="pc-ld">불러오는 중이에요</div></div><div class="ph-tr" id="cfTr"><i></i></div></div></div>`;
+const cf_phHTML=()=>`<div class="cf-ph"><div class="cf-dv"><div class="cf-vp" id="cfVp"><div class="pc-ld">불러오는 중이에요</div></div>${ph_rail()}</div></div>`;
 let cf_T=0;
 function cf_load(){const vp=$('#cfVp');if(!vp||!S.got.draft)return;const src=pc_src(),cur=vp.querySelector('iframe:last-of-type');if(cur&&cur.dataset.k===src.k)return;
   if(cur&&!src.draft){if(cf_T)return;cf_T=setTimeout(()=>{cf_T=0;cf_mk()},1200);return}cf_mk()}
-function cf_mk(){const vp=$('#cfVp');if(!vp)return;const src=pc_src();vp.querySelectorAll('iframe').forEach(x=>{if(!x._ok)x.remove()});const old=vp.querySelector('iframe'),y=old&&old._ok?old.contentWindow.scrollY:(S.ui.cf_y||0);
-  let html;try{html=src.draft?src.html:cpDoc(C(),S.mods,S.rows,S.samp)}catch(e){console.error(e);return}
+function cf_mk(){const vp=$('#cfVp');if(!vp)return;const src=pc_src();vp.querySelectorAll('iframe').forEach(x=>{if(!x._ok)x.remove()});const old=vp.querySelector('iframe'),y=old&&old._ok?old.contentWindow.scrollY:(S.ui.cf_yc===S.cid&&S.ui.cf_y||0);
+  let html;try{html=src.draft?src.html:cpDoc(C(),S.mods,S.rows.filter(co_live),S.samp)}catch(e){console.error(e);return}
   const f=document.createElement('iframe');f.title='기획전 화면';f.setAttribute('sandbox','allow-scripts allow-same-origin');f.dataset.k=src.k;f.style.visibility='hidden';
   f.srcdoc=pc_inject(html).replace(PC_HEAD,()=>cf_HEAD);
   const go=()=>{let d;try{d=f.contentDocument}catch(e){return false}if(f._ok||!f.isConnected||!d||d.URL!=='about:srcdoc'||d.readyState==='loading'||!d.body)return !!f._ok;
@@ -316,65 +349,96 @@ function cf_mk(){const vp=$('#cfVp');if(!vp)return;const src=pc_src();vp.querySe
 function cf_size(){const vp=$('#cfVp'),f=$('#cfFr');if(!vp||!f)return;const k=vp.clientWidth/390;f.style.transform=`scale(${k})`;f.style.height=Math.ceil(vp.clientHeight/k)+'px'}
 function cf_wire(f,d,y){const w=f.contentWindow;f._last=f._last||'';
   w.addEventListener('click',e=>cf_click(e),true);
-  w.addEventListener('mousemove',e=>{const m=cf_hit(d,e.pageY),id=m?m.id:'';if(f._h===id)return;f._h=id;d.querySelectorAll('#__cf div').forEach(x=>x.classList.toggle('h',x.dataset.id===id));d.documentElement.style.cursor=id?'pointer':''},true);
-  let t=0;w.addEventListener('scroll',()=>{S.ui.cf_y=w.scrollY;clearTimeout(t);t=setTimeout(cf_see,80)},{passive:true});
-  if(w.ResizeObserver)new w.ResizeObserver(()=>{clearTimeout(f._r);f._r=setTimeout(()=>{cf_marks();cf_goSel()},120)}).observe(d.body);
-  ph_track($('#cfTr'),w);cf_marks();w.scrollTo(0,y);cf_goSel()}
+  w.addEventListener('mousemove',e=>{const m=cf_fx(d,e.target)?null:cf_hit(d,e.pageY),id=m?m.id:'';if(f._h===id)return;f._h=id;d.querySelectorAll('#__cf div').forEach(x=>x.classList.toggle('h',x.dataset.id===id));d.documentElement.style.cursor=id?'pointer':''},true);
+  let t=0;w.addEventListener('scroll',()=>{S.ui.cf_y=w.scrollY;S.ui.cf_yc=S.cid;clearTimeout(t);t=setTimeout(cf_see,80)},{passive:true});
+  if(w.ResizeObserver)new w.ResizeObserver(()=>{clearTimeout(f._r);f._r=setTimeout(()=>{cf_marks();cf_goSel();ph_fix(w)},120)}).observe(d.body);
+  ph_index(d,w,i=>cf_sec(i),()=>cf_dim());cf_marks();w.scrollTo(0,y);cf_goSel()}
 /* 화면에서 읽은 묶음 ↔ 취합 모듈 짝 맞추기 (종류 · 구분 · 이름 · 탭이 비슷한 순서대로) */
 function cf_match(bl){const sec=modSecs(),used=new Set(),out=[];
   const sc=(m,b)=>{const T=(m.tabs||[]).map(t=>t.n);if(cf_grpK(m.kind)!==cf_grpK(b.k))return 0;return 2+(b.g&&sec[m.id]===b.g?3:0)+(b.ti&&(m.name||'').includes(b.ti)?2:0)+(b.l&&(m.name||'').includes(b.l)?1:0)+(b.k==='tabs'?cf_ov(b.t,T)*5:0)};
   const ps=[];co_all().forEach(m=>bl.forEach((b,i)=>{const s=sc(m,b);if(s>=4)ps.push([s,m,i])}));ps.sort((a,b)=>b[0]-a[0]).forEach(([,m,i])=>{if(used.has(m.id)||used.has(i))return;used.add(m.id);used.add(i);out.push({m,b:bl[i]})});return out}
 function cf_marks(){const d=cf_doc0();if(!d||!d.body)return;const w=d.defaultView;let ly=d.getElementById('__cf');if(!ly){ly=d.createElement('div');ly.id='__cf';d.documentElement.appendChild(ly)}
-  const sel=S.view&&S.view.t==='mod'?S.view.id:'';
-  d.__cf=cf_match(cf_scan(d).blocks).map(({m,b})=>{let t=1e9,z=0;b.els.forEach(e=>{const r=e.getBoundingClientRect();if(r.height>4){t=Math.min(t,r.top);z=Math.max(z,r.bottom)}});return {id:m.id,b,t:t+w.scrollY-6,z:z+w.scrollY+6}}).filter(x=>x.z>x.t&&x.t<1e8).sort((a,b)=>a.t-b.t);
-  const h=d.__cf.map(x=>{const m=modById(x.id),n=co_rowsOf(x.id).length,sh0=modTabs(m).filter(t=>{const mn=co_tmin(m,t);return mn&&co_rowsOf(m.id,t.n).length<mn}).length;
-    return `<div data-id="${esc(x.id)}" class="${sel===x.id?'s':''}" style="top:${x.t}px;height:${x.z-x.t}px"><b><span>${esc(m.name)}</span><i class="${m.set?'k':sh0?'':'k'}">${m.set?'완료':n?n+'건':'작성 전'}</i></b></div>`}).join('');
-  if(ly.__h!==h){ly.__h=h;ly.innerHTML=h}cf_see()}
-const cf_hit=(d,y)=>(d.__cf||[]).find(x=>y>=x.t-14&&y<=x.z);
+  const sel=(co_cur()||{}).id||'';
+  d.__all=cf_match(cf_scan(d).blocks).map(({m,b})=>{let t=1e9,z=-1e9;b.els.forEach(e=>{const r=e.getBoundingClientRect();if(r.height>4){t=Math.min(t,r.top);z=Math.max(z,r.bottom)}});return {id:m.id,b,t:t+w.scrollY-6,z:z+w.scrollY+6}}).filter(x=>x.z>x.t&&x.t<1e8&&routeOK(modById(x.id).kind==='live'?'collect-live':'collect-products')).sort((a,b)=>a.t-b.t);
+  /* MD: 우리 팀이 작성할 영역만 표시 */
+  d.__cf=co_only()?d.__all.filter(x=>co_vt(modById(x.id)).length):d.__all;
+  const hot=co_hot(),h=d.__cf.map(x=>{const m=modById(x.id),T=co_vt(m).map(v=>v.t),n=T.reduce((a,t)=>a+co_rowsOf(x.id,t.n).length,0),sh0=T.filter(t=>{const mn=co_tmin(m,t);return mn&&co_rowsOf(m.id,t.n).length<mn}).length;
+    return `<div data-id="${esc(x.id)}" class="${sel===x.id?'s':''}" style="top:${x.t}px;height:${x.z-x.t}px"><b><span>${esc(m.name)}</span><i class="${m.set||!sh0?'k':hot?'':'n'}">${m.set?'완료':n?n+'건':'작성 전'}</i></b></div>`}).join('');
+  if(ly.__h!==h){ly.__h=h;ly.innerHTML=h}cf_see();cf_dim()}
+const cf_hit=(d,y)=>(d.__cf||[]).find(x=>y>=x.t-24&&y<=x.z);
+/* 화면에 붙어 따라다니는 것(위쪽 막대 · 맨 위로 버튼)을 눌렀는지 · 영역 안의 탭 줄은 영역으로 봄 */
+function cf_fx(d,el){const w=d.defaultView,xs=d.__all||[];for(let n=el;n&&n.nodeType===1&&n!==d.body&&n!==d.documentElement&&n.id!=='__cf';n=n.parentElement){const p=w.getComputedStyle(n).position;if(p==='fixed'||p==='sticky'&&!xs.some(x=>x.b.els.some(b=>b.contains(n))))return true}return false}
+/* 그 영역에서 지금 휴대폰 화면에 떠 있는 탭 · 날짜 · LOOK이 표의 몇 번째 탭인지 (모르면 -1) */
+function cf_vi(m,x){const el=x.b.els[0],q=s=>[...el.querySelectorAll(s)];
+  if(m.kind==='deal')return q('.dt').findIndex(e=>/(^|\s)(sel|on|active)(\s|$)/.test(e.className));
+  if(m.kind==='look'){const c=el.getBoundingClientRect(),mid=c.left+c.width/2;let b=-1,bd=1e9;q('.look').forEach((e,i)=>{const r=e.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-mid);if(d<bd){bd=d;b=i}});return b}
+  if(x.b.k!=='tabs')return -1;
+  const on=q('.tab,[role=tab],button,a,li').find(e=>e.getAttribute('aria-selected')==='true'||/(^|[\s_-])(on|active|selected|current)($|[\s_-])/i.test(String(e.getAttribute('class')||''))),n=on?cf_tx(on):'';
+  return n?cf_ti(m,n):-1}
+/* 휴대폰 화면의 탭 글자 → 취합 표의 몇 번째 탭인지 (취합에서 탭 이름을 바꿨어도 이어짐) */
+const cf_ti=(m,n)=>{n=co_rn(m,n);return (m.tabs||[]).findIndex(t=>t.n===n)};
 function cf_click(e){const d=cf_doc0();if(!d)return;const el=e.target.closest?e.target:e.target.parentElement,pill=el&&el.closest('#__cf [data-id]'),x=pill?(d.__cf||[]).find(y=>y.id===pill.dataset.id):cf_hit(d,e.pageY),a=el&&el.closest('a');
-  if(d.__mute)return;if(a||pill)e.preventDefault();if(!x)return;const m=modById(x.id);if(!m)return;
+  if(d.__mute)return;if(a||pill)e.preventDefault();if(!pill&&cf_fx(d,el))return;if(!x){if((d.__all||[]).some(y=>e.pageY>=y.t&&e.pageY<=y.z))toast('다른 팀이 작성하는 영역이에요');return}const m=modById(x.id);if(!m)return;
   if(cf_E()&&$('#cfEdit')){e.preventDefault();toast('양식 수정을 마친 뒤 눌러 주세요');return}
   let i=null;const tb=el&&el.closest('.tab,[role=tab]')||(x.b.k==='tabs'&&x.b.els[0].contains(el)?el.closest('button,a,li'):null);
-  if(tb)i=(m.tabs||[]).findIndex(t=>t.n===cf_tx(tb));
+  if(tb)i=cf_ti(m,cf_tx(tb));
   else if(m.kind==='look'){const l=el.closest('.look');if(l)i=[...l.parentNode.children].indexOf(l)}
   else if(m.kind==='deal'){const l=el.closest('.dt');if(l)i=[...l.parentNode.children].indexOf(l)}
-  const f=$('#cfFr');f._last=m.id+'|'+(i!=null&&i>=0?i:co_tabI(m));openMod(m.id,i!=null&&i>=0?i:null)}
+  const go=()=>{
+    /* MD가 다른 팀 탭을 누르면 우리 팀 탭을 엶 */
+    if(i!=null&&i>=0&&!co_vt(m).some(v=>v.i===i)){const t=modTabs(m)[i];toast(t?`${t.n} 탭은 ${co_ts(t).join(' · ')}이 작성해요`:'없는 탭이에요');i=null}
+    /* 탭을 모르면 비워 둠 → 휴대폰 화면도 표와 같은 탭으로 바뀜 */
+    const f=$('#cfFr');if(!f)return;f._last=m.id+'|'+(i!=null&&i>=0?i:'');openMod(m.id,i!=null&&i>=0?i:null)};
+  /* 상품 · 날짜 화살표를 누르면 화면이 바뀐 다음, 지금 떠 있는 탭의 표를 엶 */
+  if(i!=null&&i>=0||pill){go();return}
+  setTimeout(()=>{const v=cf_vi(m,x);i=v>=0?v:null;go()},0)}
+/* 구성 목록의 i번째 구역에 있는 취합 모듈들 (시간대는 아래 소제목까지 포함) */
+function cf_in(i){const ix=$('#phIx'),d=cf_doc0(),xs=ix&&ix._items;if(!xs||!xs[i]||!d||!d.__cf)return [];const y=ix._y(xs[i].el),nx=xs.slice(i+1).find(x=>x.lv<=xs[i].lv),z=nx?ix._y(nx.el):1e9;return d.__cf.filter(m=>m.t+8>=y-4&&m.t+8<z)}
+/* 구성 목록을 누르면 화면이 그 자리로 가고, 오른쪽 칸도 그 모듈로 */
+function cf_sec(i){const x=cf_in(i)[0];if(!x||(cf_E()&&$('#cfEdit')))return;const f=$('#cfFr'),m=modById(x.id),v=cf_vi(m,x),j=v>=0&&co_vt(m).some(q=>q.i===v)?v:null;if(f)f._last=x.id+'|'+(j!=null?j:'');openMod(x.id,j)}
+function cf_dim(){const ix=$('#phIx');if(ix)ix.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('z',!cf_in(i).length))}
 /* 오른쪽에서 고른 모듈 · 탭으로 화면도 이동 */
-function cf_goSel(){const f=$('#cfFr'),d=cf_doc0();if(!f||!d||!d.__cf)return;const id=S.view&&S.view.t==='mod'?S.view.id:'';if(!id){f._last='';return}const m=modById(id),x=d.__cf.find(y=>y.id===id);if(!m||!x)return;const i=co_tabI(m),k=id+'|'+i;if(f._last===k)return;const same=f._last.split('|')[0]===id;f._last=k;
-  const n=(modTabs(m)[i]||{}).n,bs=[...x.b.els[0].querySelectorAll('.tab,[role=tab],button,a,li')].filter(b=>cf_tx(b)===n);if(x.b.k!=='grid'&&bs[0]){d.__mute=1;try{bs[0].click()}catch(e){}d.__mute=0;cf_marks()}
+function cf_goSel(){const f=$('#cfFr'),d=cf_doc0();if(!f||!d||!d.__cf)return;const id=(co_cur()||{}).id||'';if(!id){f._last='';return}const m=modById(id),x=d.__cf.find(y=>y.id===id);if(!m||!x)return;const i=co_tabI(m),k=id+'|'+i;if(f._last===k)return;const same=f._last.split('|')[0]===id;f._last=k;
+  const n=(modTabs(m)[i]||{}).n,bs=[...x.b.els[0].querySelectorAll('.tab,[role=tab],button,a,li')].filter(b=>co_rn(m,cf_tx(b))===n);if(x.b.k!=='grid'&&bs[0]){d.__mute=1;try{bs[0].click()}catch(e){}d.__mute=0;cf_marks()}
   if(m.kind==='deal'){const b=x.b.els[0].querySelectorAll('.dt')[i];if(b){d.__mute=1;b.click();d.__mute=0}}
-  if(!same)ph_go(d.defaultView,()=>(d.__cf.find(z=>z.id===id)||x).t-90)}
+  if(m.kind==='look'){const bx=x.b.els[0],L=[...bx.querySelectorAll('.look')];if(L[i]&&cf_vi(m,x)!==i)bx.scrollTo({left:L[i].offsetLeft-L[0].offsetLeft,behavior:'smooth'})}
+  if(!same){const w=d.defaultView;ph_go(w,()=>{const z=d.__cf.find(z=>z.id===id)||x;let t=1e9;z.b.els.forEach(e=>{const r=e.getBoundingClientRect();if(r.height>4)t=Math.min(t,r.top)});return t<1e8?t+w.scrollY-96:z.t-90})}}
 /* 목록에서 지금 화면에 보이는 모듈 표시 */
-function cf_see(){const d=cf_doc0();if(!d)return;const w=d.defaultView,y=w.scrollY+w.innerHeight*.35,x=(d.__cf||[]).filter(z=>z.t<=y).pop();document.querySelectorAll('.co-mt tr[data-id]').forEach(t=>t.classList.toggle('see',!!x&&t.dataset.id===x.id))}
+function cf_see(){const d=cf_doc0();if(!d)return;const w=d.defaultView,y=w.scrollY+w.innerHeight*.35,x=(d.__cf||[]).filter(z=>z.t<=y).pop();document.querySelectorAll('.co-mr[data-id]').forEach(t=>t.classList.toggle('see',!!x&&t.dataset.id===x.id))}
 window.addEventListener('resize',()=>{cf_size()});
 
 /* ───────── 스크롤 막대 · 구성 바로가기 (캠페인 기획 · 상품 공용) ─────────
    w: 문서 창(iframe) 또는 스크롤되는 요소 */
+/* 문서 맨 위에 붙어 따라다니는 막대의 높이 (한 번만 잼) */
+function ph_top(d){if(d.__top==null){const w=d.defaultView,H=d.documentElement.scrollHeight;let h=0;d.querySelectorAll('body *').forEach(e=>{const s=w.getComputedStyle(e);if(s.position!=='sticky'&&s.position!=='fixed'||s.top!=='0px'||s.display==='none')return;const r=e.getBoundingClientRect(),p=e.parentElement;if(r.width>w.innerWidth*.6&&r.height>20&&r.height<140&&(s.position==='fixed'||p.getBoundingClientRect().height>H*.6))h=Math.max(h,r.height)});d.__top=h}return d.__top}
 const ph_v=w=>w.document?{y:()=>w.scrollY,max:()=>Math.max(1,w.document.documentElement.scrollHeight-w.innerHeight),h:()=>w.innerHeight,to:(y,s)=>w.scrollTo({top:y,behavior:s?'smooth':'auto'})}:{y:()=>w.scrollTop,max:()=>Math.max(1,w.scrollHeight-w.clientHeight),h:()=>w.clientHeight,to:(y,s)=>w.scrollTo({top:y,behavior:s?'smooth':'auto'})};
 /* 부드럽게 이동하고, 이미지가 늦게 떠 자리가 밀렸거나 멈췄으면 정확한 자리로 다시 맞춤 (그 사이 직접 스크롤하면 그만둠) */
-function ph_go(w,yf){const v=ph_v(w),t=w.__go=(w.__go||0)+1,at=()=>Math.min(v.max(),Math.max(0,yf()));const stop=()=>{w.__go++};['wheel','pointerdown','touchstart'].forEach(e=>w.addEventListener(e,stop,{once:true,passive:true}));v.to(at(),true);
-  [700,1500].forEach(ms=>setTimeout(()=>{if(w.__go===t){const y=at();if(Math.abs(v.y()-y)>3)v.to(y)}if(w.__phL)w.__phL()},ms))}
+function ph_go(w,yf){const v=ph_v(w),t=w.__go=(w.__go||0)+1,at=()=>Math.min(v.max(),Math.max(0,yf()));const stop=()=>{w.__go++};['wheel','pointerdown','touchstart'].forEach(e=>w.addEventListener(e,stop,{once:true,passive:true}));w.__want={t,f:at,at:Date.now()};const y0=at(),dy=y0-v.y();if(Math.abs(dy)>v.h()*3)v.to(y0-Math.sign(dy)*v.h()*.5);v.to(y0,true);
+  [700,1500,3000].forEach(ms=>setTimeout(()=>{if(w.__go===t){const y=at();if(Math.abs(v.y()-y)>3)v.to(y)}if(w.__phL)w.__phL()},ms))}
+/* 이미지가 뜨면서 길이가 바뀔 때마다 가려던 자리로 다시 맞춤 */
+function ph_fix(w){const q=w.__want,s=q?Date.now()-q.at:0;if(!q||q.t!==w.__go||s<450||s>9000)return;const v=ph_v(w),y=q.f();if(Math.abs(v.y()-y)>3)v.to(y)}
 function ph_track(tr,w,on){if(!tr)return;const v=ph_v(w),th=tr.firstElementChild;if(w.__phL)w.removeEventListener('scroll',w.__phL);
-  const up=()=>{if(!tr.isConnected)return;const H=tr.clientHeight,r=v.h()/(v.max()+v.h()),t=Math.max(36,H*r);th.style.height=t+'px';th.style.transform=`translateY(${(H-t)*Math.min(1,v.y()/v.max())}px)`;if(on)on()};
+  const up=()=>{if(!tr.isConnected)return;tr.style.visibility=v.max()>2?'':'hidden';const H=tr.clientHeight,r=v.h()/(v.max()+v.h()),t=Math.max(36,H*r);th.style.height=t+'px';th.style.transform=`translateY(${(H-t)*Math.min(1,v.y()/v.max())}px)`;if(on)on()};
   tr._up=up;tr.onpointerdown=e=>{e.preventDefault();w.__go=(w.__go||0)+1;if(w.document)w.document.__pcu=1;const b=tr.getBoundingClientRect(),k=th.getBoundingClientRect(),inT=e.target===th,off=inT?e.clientY-k.top:k.height/2;
     const mv=x=>v.to((x.clientY-b.top-off)/Math.max(1,b.height-k.height)*v.max());if(!inT)mv(e);tr.classList.add('drag');try{tr.setPointerCapture(e.pointerId)}catch(x){}tr.onpointermove=mv;tr.onpointerup=tr.onpointercancel=()=>{tr.onpointermove=null;tr.classList.remove('drag')}};
   w.__phL=up;w.addEventListener('scroll',up,{passive:true});up();[400,1500,4000].forEach(t=>setTimeout(up,t))}
 /* root: 문서 또는 shadow root */
-function ph_index(root,w){const tr=$('#phTr'),ix=$('#phIx');if(!tr||!ix)return;const v=ph_v(w),base=w.document?0:null,yOf=el=>{const r=el.getBoundingClientRect();if(base===0)return r.top+v.y();const b=w.getBoundingClientRect();return (r.top-b.top)/(b.height/w.offsetHeight||1)+v.y()};let items=[],sig='';
+function ph_index(root,w,pick,made){const tr=$('#phTr'),ix=$('#phIx');if(!tr||!ix)return;const v=ph_v(w),base=w.document?0:null,yOf=el=>{const r=el.getBoundingClientRect();if(base===0)return r.top+v.y();const b=w.getBoundingClientRect();return (r.top-b.top)/(b.height/w.offsetHeight||1)+v.y()};let items=[],sig='',lk=-1;
   const build=()=>{if(!ix.isConnected)return;try{items=cf_scan(root).nav.filter(x=>x.t||x.g)}catch(e){items=[]}
-    const h=items.map((x,i)=>`<button type="button" class="${x.lv?'s':''}" data-i="${i}" title="${esc([x.g,x.t].filter(Boolean).join(' '))}">${x.g?`<b>${esc(x.g)}</b>`:''}${x.g?esc(x.t):x.lv?esc(x.t):`<b>${esc(x.t)}</b>`}</button>`).join('');if(h!==sig){sig=h;ix.firstElementChild.innerHTML=h;mark()}};
-  const mark=()=>{const y=v.y()+80;let k=-1;items.forEach((x,i)=>{if(yOf(x.el)<=y)k=i});if(v.y()>=v.max()-2)k=items.length-1;const bs=ix.querySelectorAll('button');bs.forEach((b,i)=>b.classList.toggle('on',i===k));const b=bs[k],bx=ix.firstElementChild;if(b&&(b.offsetTop<bx.scrollTop+20||b.offsetTop+b.offsetHeight>bx.scrollTop+bx.clientHeight-20))bx.scrollTop=b.offsetTop-bx.clientHeight/2};
-  ix.onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=items[+b.dataset.i];if(!x)return;const d=w.document;if(d)d.__pcu=1;ph_go(w,()=>yOf(x.el)-(w.document?8:52))};
+    const h=items.map((x,i)=>`<button type="button" class="${x.lv?'s':''}" data-i="${i}" title="${esc([x.g,x.t].filter(Boolean).join(' '))}">${x.g?`<b>${esc(x.g)}</b>`:''}${x.g?esc(x.t):x.lv?esc(x.t):`<b>${esc(x.t)}</b>`}</button>`).join('');if(h!==sig){sig=h;ix.firstElementChild.innerHTML=h;lk=-1}mark();ix._items=items;ix._y=yOf;if(made)made()};
+  const bx0=ix.firstElementChild,edge=()=>{ix.classList.toggle('mu',bx0.scrollTop>4);ix.classList.toggle('md',bx0.scrollTop+bx0.clientHeight<bx0.scrollHeight-4)};bx0.onscroll=edge;
+  const mark=()=>{edge();const y=v.y()+80;let k=-1;items.forEach((x,i)=>{if(yOf(x.el)<=y)k=i});if(v.max()>40&&v.y()>=v.max()-2)k=items.length-1;const bs=ix.querySelectorAll('button');bs.forEach((b,i)=>b.classList.toggle('on',i===k));if(k===lk)return;lk=k;const b=bs[k],bx=ix.firstElementChild;if(b&&(b.offsetTop<bx.scrollTop+20||b.offsetTop+b.offsetHeight>bx.scrollTop+bx.clientHeight-20))bx.scrollTop=b.offsetTop-bx.clientHeight/2};
+  ix.onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=items[+b.dataset.i];if(!x)return;const d=w.document;if(d)d.__pcu=1;ph_go(w,()=>yOf(x.el)-(d?ph_top(d)+8:52));if(pick)pick(+b.dataset.i)};
   build();ph_track(tr,w,mark);[700,2500].forEach(t=>setTimeout(build,t))}
 const ph_rail=()=>'<div class="ph-tr" id="phTr"><i></i></div><nav class="ph-ix" id="phIx" aria-label="구성 바로가기"><div></div></nav>';
 
-/* ───────── 상품 화면 등록 ───────── */
+/* ───────── 상품 · 라이브 화면 등록 ───────── */
 const cf_lay=()=>[S.cid,ROLE(),S.as||'-',cf_on()?1:0,DESK.matches?1:0].join('|');
-const cf_wrap=(top,body)=>`<div id="cfTop">${top}</div><div class="cf-g${cf_on()?' p':''}" data-cflay="${esc(cf_lay())}">${cf_on()?cf_phHTML():''}<div class="cf-r" id="cfR">${body}</div></div>`;
+const cf_wrap=body=>`<div class="cf-g${cf_on()?' p':''}" data-cflay="${esc(cf_lay())}">${cf_on()?cf_phHTML():''}<section class="co-pane" id="cfR" aria-label="취합">${body}</section></div>`;
 /* 왼쪽 화면(iframe)이 떠 있으면 그대로 두고 나머지만 바꿈 */
-LIVE['collect-products']={can:()=>{const g=$('#app [data-cflay]');return S.route==='collect-products'&&cf_on()&&!!g&&g.dataset.cflay===cf_lay()&&!!$('#cfVp')},
-  patch:()=>{const p=co_parts(),hd=$('#app > header.lt');if(hd&&hd.outerHTML!==p.head)hd.outerHTML=p.head;const t=$('#cfTop');if(t)t.innerHTML=p.top;$('#cfR').innerHTML=p.body;co_after();cf_after()}};
-AFTER['collect-products']=()=>{co_after();cf_after()};
+const cf_lv={can:()=>{const g=$('#app [data-cflay]');return cf_on()&&!!C()&&!!g&&g.dataset.cflay===cf_lay()&&!!$('#cfVp')},
+  patch:()=>{const p=co_parts(),hd=$('#app > header.lt');if(hd&&hd.outerHTML!==p.head)hd.outerHTML=p.head;$('#cfR').innerHTML=p.body;co_after();cf_after()}};
+['collect-products','collect-live'].forEach(r=>{LIVE[r]=cf_lv;AFTER[r]=()=>{co_after();cf_after()}});
 function cf_after(){if(cf_on()){cf_load();cf_marks();cf_goSel()}}
 
 Object.assign(ACT,{
@@ -383,21 +447,27 @@ Object.assign(ACT,{
   cfBlank:()=>cf_open('',1),
   cfAuto:()=>cf_auto(),
   cfTpl:async()=>{const c=C();if(!c||!A()||S.ro||cf_auto.b||co_all().length)return;cf_auto.b=1;try{if(await cf_create(cf_tplMods(c),c.id,S.mods.length?Math.max(...S.mods.map(m=>m.ord||0)):0))toast(`취합 표 ${CF_TPL.length}개를 만들었어요`)}finally{cf_auto.b=0}},
-  cfCancel:async()=>{if(cf_dirty()&&!(await ask('고친 내용을 버릴까요?','','버리기',1)))return;cf_blur();S.ui.cf_e=null;sched()},
+  cfCancel:async()=>{const cid=S.cid;if(cf_dirty()&&!(await ask('고친 내용을 버릴까요?','','버리기',1)))return;cf_blur();cf_setE(cid,null);sched()},
+  /* 지운 모듈 되살리기 (누르는 즉시 · 원래 자리로) */
+  cfBack:async el=>{const e=cf_E(),m=(S.modX||[]).find(x=>x.id===el.dataset.id);if(!e||!m||!(await W.upd('mods/'+m.id,{del:0})))return;S.modX=(S.modX||[]).filter(x=>x.id!==m.id);if(!S.mods.some(x=>x.id===m.id))S.mods.push({...m,del:0});if(e.rows.some(r=>r.id===m.id)){cf_paint();return}
+    const r=cf_row(m,modSecs()[m.id]),od=x=>(S.mods.find(y=>y.id===x.id)||{}).ord||0,i=e.rows.findIndex(x=>x.id&&od(x)>(m.ord||0)),at=i<0?e.rows.length:i;e.rows.splice(at,0,r);e.old[m.id]=cf_sig(r);e.base[m.id]=JSON.parse(JSON.stringify(r));
+    const q=e.seq.split(',').filter(Boolean),pv=e.rows.slice(0,at).reverse().find(x=>q.includes(x.id));q.splice(pv?q.indexOf(pv.id)+1:0,0,m.id);e.seq=q.join();cf_paint();const n=document.querySelector(`[data-e="${r.k}"]`);if(n)n.scrollIntoView({block:'center'});toast('모듈을 되살렸어요')},
   cfSave:()=>cf_save(),
   cfAdd:el=>{const e=cf_E();if(!e)return;const i=el.dataset.k?cf_at(el):-1,r=cf_new((e.rows[i]||{}).sec||'');e.rows.splice(i+1,0,r);cf_paint(`[data-k="${r.k}"][data-cf="${r.sec?'name':'sec'}"]`)},
-  cfDel:el=>{const e=cf_E(),i=cf_at(el);if(i<0)return;const [r]=e.rows.splice(i,1);if(r.id)e.del.push(r.id);cf_paint()},
+  cfDel:el=>{const e=cf_E(),i=cf_at(el);if(i<0)return;const [r]=e.rows.splice(i,1);if(r.id)e.del.push(r.id);cf_paint();
+    if(r.id||r.name||r.tabs.some(t=>t.n))toast('모듈을 지웠어요',{t:'되돌리기',f:()=>{if(cf_E()!==e||e.busy||e.rows.includes(r))return;e.rows.splice(Math.min(i,e.rows.length),0,r);e.del=e.del.filter(x=>x!==r.id);cf_paint()}})},
   cfMv:el=>{const e=cf_E(),i=cf_at(el),j=i+(+el.dataset.d);if(i<0||j<0||j>=e.rows.length)return;const [r]=e.rows.splice(i,1);e.rows.splice(j,0,r);cf_paint();const n=document.querySelector(`[data-e="${r.k}"]`);if(n)n.scrollIntoView({block:'nearest'})},
   cfTabAdd:el=>{const e=cf_E(),i=cf_at(el);if(i<0)return;const j=+el.dataset.j+1;e.rows[i].tabs.splice(j,0,{n:'',hint:''});cf_paint(`[data-k="${e.rows[i].k}"][data-cf="tn"][data-j="${j}"]`)},
-  cfTabDel:el=>{const e=cf_E(),i=cf_at(el);if(i<0)return;e.rows[i].tabs.splice(+el.dataset.j,1);cf_paint()},
+  cfTabDel:el=>{const e=cf_E(),i=cf_at(el);if(i<0)return;const r=e.rows[i],j=+el.dataset.j,[t]=r.tabs.splice(j,1);cf_paint();
+    if(t&&t.n)toast('탭을 지웠어요',{t:'되돌리기',f:()=>{if(cf_E()!==e||e.busy||!e.rows.includes(r)||r.tabs.includes(t))return;r.tabs.splice(Math.min(j,r.tabs.length),0,t);cf_paint()}})},
   /* 화면에는 있는데 취합 표에는 없는 구성만 편집 칸에 더함 (완료를 눌러야 저장) */
   cfPull:async()=>{const e=cf_E(),c=C();if(!e||!S.draft)return;toast('화면에서 구성을 읽고 있어요');const ds=await cf_read(S.draft.html,c);if(cf_E()!==e)return;if(!ds.length){cf_none();return}
     const have=r=>e.rows.some(x=>cf_grpK(x.kind)===cf_grpK(r.kind)&&(x.name===r.name||(r.kind==='tabs'&&cf_ov(r.tabs.map(t=>t.n),x.tabs.map(t=>t.n))>=.5)||(r.kind!=='tabs'&&x.sec===r.sec)));
     let n=0,at=-1;ds.forEach(d=>{const i=e.rows.findIndex(x=>cf_grpK(x.kind)===cf_grpK(d.kind)&&x.name===d.name);if(have(d)){if(i>=0)at=i;return}const r={...cf_new(d.sec),name:d.name,kind:d.kind,guide:d.guide,min:d.min||'',tabs:d.tabs.map(t=>({n:t.n,hint:t.hint}))};if(at<0)at=e.rows.map(x=>x.sec).lastIndexOf(d.sec);if(at<0)at=e.rows.length-1;e.rows.splice(++at,0,r);n++});
     cf_paint();toast(n?`새 구성 ${n}개를 넣었어요. 확인 후 완료를 눌러 주세요`:'새로 생긴 구성이 없어요')}});
-document.addEventListener('input',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.cf,E=k&&cf_E();if(!E)return;if(k==='notes'){E.notes=t.value;return}const r=E.rows[cf_at(t)];if(!r)return;if(k==='tn'||k==='th'){const x=r.tabs[+t.dataset.j];if(x)x[k==='tn'?'n':'hint']=t.value}else r[k]=t.value});
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cf==='kind'&&cf_E()){const r=cf_E().rows[cf_at(t)];if(r){r.kind=t.value;r.ln='';cf_paint()}}});
+document.addEventListener('input',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.cf,E=k&&cf_E();if(!E)return;if(k==='notes'){E.notes=t.value;cf_stUp();return}const r=E.rows[cf_at(t)];if(!r)return;if(k==='tn'||k==='th'){const x=r.tabs[+t.dataset.j];if(x)x[k==='tn'?'n':'hint']=t.value}else r[k]=t.value;cf_stUp()});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cf==='kind'&&cf_E()){const r=cf_E().rows[cf_at(t)];if(r){const m=S.mods.find(x=>x.id===r.id);if(m&&m.kind==='deal'&&t.value!=='deal'&&(m.tabs0||[]).length&&!r.t0){r.t0=1;r.tabs=m.tabs0.map(x=>({...x,o:x.n}))}r.kind=t.value;r.ln='';cf_paint()}}});
 /* 편집 칸에서 버튼을 누를 때 커서가 먼저 빠져 화면이 다시 그려지는 것 막음 */
 document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.closest('#cfEdit button');if(b)e.preventDefault()});
 document.addEventListener('keydown',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.cf||e.isComposing||e.keyCode===229||e.key!=='Enter'||t.tagName==='TEXTAREA')return;e.preventDefault();if(t.dataset.cf==='tn'){const b=t.closest('.cf-t').nextElementSibling;if(b&&t.value.trim())ACT.cfTabAdd(b)}else t.blur()});
-window.addEventListener('beforeunload',e=>{if(cf_dirty()){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(Object.values(S.ui.cf_es||{}).some(cf_dt)){e.preventDefault();e.returnValue=''}});

@@ -15,7 +15,7 @@ css(`
 .rf-tx{padding:12px 16px 16px}
 .rf-cd{margin:0;font-size:15px;line-height:21px;font-weight:700;letter-spacing:-.2px;overflow-wrap:anywhere}
 .rf-ds{margin:2px 0 0;font-size:13px;line-height:18px;color:var(--ink2)}
-.rf-mt{margin:6px 0 0;font-size:12.5px;line-height:18px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-mt{display:-webkit-box;margin:6px 0 0;font-size:12.5px;line-height:18px;color:var(--ink2);overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .rf-mu{margin:0;font-size:13px;line-height:19px;color:var(--ink2)}
 /* 기획전 히스토리 */
 .rf-add{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 13px 0 10px;border:0;border-radius:15px;background:var(--tint);color:var(--on);font-size:13px;font-weight:600;white-space:nowrap}
@@ -58,9 +58,11 @@ css(`
 .rf-hf{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:12px 0 0;font-size:13.5px}
 .rf-hf .lk{font-size:13.5px!important}
 .rf-hf .lk.r{color:var(--red)}
+.rf-ef{display:grid;gap:12px;margin:12px 0 14px}.rf-ef small{display:block;margin:0 2px 5px;font-size:13.5px;line-height:18px;color:var(--ink2)}
+.rf-hf .sv-st{margin-left:auto}
 @media (max-width:1179px){.rf-hc{grid-template-columns:minmax(0,1fr);gap:16px}}
 @media (max-width:899px){
- .rf-tools .segc{width:100%}.rf-tools .segc button{flex:1;min-width:0}
+ .rf-tools{margin-top:14px}.rf-tools .segc{width:100%}.rf-tools .segc button{flex:1;min-width:0}
 }
 `);
 
@@ -99,7 +101,7 @@ const rf_evs=v=>(Array.isArray(v)?v:[]).map(e=>typeof e==='string'?{name:e.trim(
 const rf_byOpen=(a,b)=>String(b.open||'').localeCompare(String(a.open||''));
 function rf_ensure(){if(!S.db)return;
   S.camps.filter(c=>c.id!==S.cid).sort(rf_byOpen).slice(0,12).filter(c=>!rf_load[c.id]).forEach(c=>{rf_load[c.id]=1;
-    S.db.collection('mods').where('camp','==',c.id).get().then(q=>{rf_cache[c.id]={mods:q.docs.map(d=>({id:d.id,...d.data()}))};rf_load[c.id]=2;
+    S.db.collection('mods').where('camp','==',c.id).get().then(q=>{rf_cache[c.id]={mods:q.docs.map(d=>({id:d.id,...d.data()})).filter(m=>!m.del)};rf_load[c.id]=2;
       /* 여러 기획전이 거의 같이 도착하므로 한 번만 다시 그림 */
       clearTimeout(rf_kt);rf_kt=setTimeout(sched,150)}).catch(()=>{rf_load[c.id]=3})})}
 
@@ -194,9 +196,8 @@ function rf_items(){const t=tdy(),refs=new Map(),out=[],ownK=new Map(),ownR={};
     if(c.name&&!r.from.includes(c.name))r.from.push(c.name);r.src++;const o=pd(c.open);if(o&&(!r.base||o<r.base))r.base=o}));
   (Array.isArray(RF_HIST)?RF_HIST:[]).forEach(h=>{if(!h||typeof h!=='object')return;const key=rf_key(h.url,h.name||h.title);
     let r=refs.get(key);if(r&&r.h)return;
-    if(!r)r=byName(h.name,key)||byName(h.title,key);
-    if(!r){r={key,name:String(h.name||h.title||''),period:String(h.period||''),url:String(h.url||''),from:[],src:0,base:null,h:null};refs.set(key,r)}
-    r.h=h});
+    /* 조사 요약은 참고 기획전 목록에 있는 것에만 붙임 (목록에서 지운 기획전이 다시 나오지 않게) · 링크를 바꿨으면 이름으로 이음 */
+    if(!r)r=byName(h.name,'')||byName(h.title,'');if(r)r.h=h});
   refs.forEach(r=>{const oc=ownK.get(r.key);if(oc){ownR[oc.id]={key:r.key,from:r.from.filter(n=>n!==oc.name),edit:r.src>0,h:r.h};return}
     const h=r.h||{},name=r.name||String(h.name||h.title||'')||'이름 없음',hp=String(h.period||''),period=r.period&&(rf_date(r.period,r.base)||!hp||!rf_date(hp,r.base))?r.period:(hp||r.period),ttl=String(h.title||'').trim(),url=r.url||String(h.url||''),bd=rf_bd(url);
     /* 연도: 미리보기 baseDate가 있으면 그 기준(기간 시작이 조금 앞설 수 있어 45일 여유), 없으면 링크를 넣은 기획전 오픈일 */
@@ -212,7 +213,7 @@ function rf_items(){const t=tdy(),refs=new Map(),out=[],ownK=new Map(),ownR={};
   return out}
 function rf_evHTML(e){const kv=[['참여 방법',e.how],['경품',e.prize],['발표',e.announce]].filter(x=>String(x[1]||'').trim());
   return `<div class="rf-ev"><p class="rf-en"><b>${esc(e.name||'이벤트')}</b>${e.period?`<em>${esc(e.period)}</em>`:''}${e.st?`<span class="bd${/前|미정|확인|전$/.test(e.st)?' r':''}">${esc(e.st)}</span>`:''}</p>${kv.length?`<dl>${kv.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`:''}</div>`}
-function rf_hcard(x){const own=x.t==='own',staff=A()&&!S.ro;
+function rf_hcard(x){const own=x.t==='own',staff=A()&&!S.ro,ed=!own&&staff&&x.edit&&rf_ed()!=null&&rf_is(rf_ed(),x.key),v=ed?RFV.get(rf_ed(),{name:x.name,period:x.period,url:x.url}):x;
   const bd=own?(x.st==='now'?'<span class="bd k">진행 중</span>':x.st==='soon'?`<span class="bd a">오픈 ${esc(dlabel(dd(x.open)))}</span>`:'<span class="bd">종료</span>'):'<span class="bd rf-o">참고</span>';
   const none=t=>`<p class="rf-mu">${own?t:x.hist?'없어요':'요약 준비 중'}</p>`;
   const ben=x.ben.length?`<ul class="rf-bl">${x.ben.map(b=>`<li>${esc(b.t)}${b.s?`<small>${esc(b.s)}</small>`:''}</li>`).join('')}</ul>`:none('등록된 혜택이 없어요');
@@ -221,11 +222,28 @@ function rf_hcard(x){const own=x.t==='own',staff=A()&&!S.ro;
   if(own){if(x.nMods!=null)fl.push('모듈 '+x.nMods+'개');if(x.nRows!=null)fl.push('취합 '+x.nRows+'건');
     if(!x.cur)fr.push(`<button type="button" class="rf-open" data-a="rfCamp" data-id="${esc(x.id)}">이 기획전으로 바꾸기</button>`);
     if(staff&&x.refKey)fr.push(`<button type="button" class="lk r" data-a="rfRefDel" data-key="${esc(x.refKey)}">참고 해제</button>`);}
-  else{if(staff&&x.edit)fr.push(`<button type="button" class="ed-i" data-a="rfRefEdit" data-key="${esc(x.key)}" aria-label="${esc(x.name)} 수정" title="수정">${IC.pen}</button>`)}
+  else if(staff&&x.edit)fr.push((ed?`<button type="button" class="lk r" data-a="rfRefDel" data-key="${esc(x.key)}">삭제</button>${svHTML()}`:'')+edBtn('ref:'+(ed?rf_ed():x.key)));
   const ft=(fl.length?`<p class="rf-hn">${fl.join(' · ')}</p>`:'')+(fr.length?`<div class="rf-hf">${fr.join('')}</div>`:'');
   const q=[x.name,x.sub,x.period,x.theme,own?'우리 기획전':'참고 기획전',...x.ben.map(b=>b.t+' '+b.s),...x.evs.map(e=>[e.name,e.period,e.how,e.prize,e.announce].join(' '))].join(' ').replace(/\s+/g,' ').toLowerCase();
-  return `<article class="rf-hc ${own?'own st-'+x.st:'ref'}${x.cur?' cur':''}" data-t="${own?'own':'ref'}" data-q="${esc(q)}"><div><div class="rf-hb">${bd}${x.cur?'<span class="bd k">지금 보는 기획전</span>':''}${x.period?`<span>${esc(x.period)}</span>`:''}</div><h3>${esc(x.name)}</h3>${x.sub?`<p class="rf-sub">${esc(x.sub)}</p>`:''}${x.theme?`<p class="rf-theme">${esc(x.theme)}</p>`:''}${ft}</div><div><p class="rf-ct">혜택</p>${ben}</div><div><p class="rf-ct">이벤트</p>${ev}</div></article>`}
-VIEWS['plan-history']=()=>{const items=rf_items(),f=S.ui.rf_f||'all',c=C(),staff=A()&&!S.ro;
+  const ef=ed?`<div class="rf-ef">${[['name','이름','예) 2025 홀리데이 기획전'],['period','기간','예) 2025.12.1 – 12.25'],['url','링크','https://hi.thehyundai.com/contents/…']].map(([f,l,p])=>`<label><small>${l}</small>${f==='url'?`<textarea class="ad-ta u" rows="1" data-rf="url" placeholder="${p}" autocomplete="off" spellcheck="false">${esc(v.url||'')}</textarea>`:`<input class="th-in" data-rf="${f}" value="${esc(v[f]||'')}" placeholder="${p}" autocomplete="off" spellcheck="false">`}</label>`).join('')}</div>`:'';
+  return `<article class="rf-hc ${own?'own st-'+x.st:'ref'}${x.cur?' cur':''}${ed?' gx':''}" data-t="${own?'own':'ref'}" data-q="${esc(q)}"><div><div class="rf-hb">${bd}${x.cur?'<span class="bd k">지금 보는 기획전</span>':''}${x.period?`<span>${esc(x.period)}</span>`:''}</div>${ef||`<h3>${esc(x.name)}</h3>`}${x.sub?`<p class="rf-sub">${esc(x.sub)}</p>`:''}${x.theme?`<p class="rf-theme">${esc(x.theme)}</p>`:''}${ft}</div><div><p class="rf-ct">혜택</p>${ben}</div><div><p class="rf-ct">이벤트</p>${ev}</div></article>`}
+/* 카드에서 바로 고치기 · S.ui.ed='ref:'+(고치기 시작할 때의 이름표) · 이름 · 링크를 바꾸면 이름표도 바뀌므로 지금 이름표를 RF_K에 적어 둠 */
+let RF_K={};
+function rf_ed(){const k=String(S.ui.ed||'');return !S.ro&&k.startsWith('ref:')?k.slice(4):null}
+const rf_is=(k,key)=>(RF_K[k]||[k]).includes(key);
+/* 고치는 카드 · 기간을 바꿔도 고치는 동안에는 자리가 움직이지 않게 정렬에 쓰는 날짜를 그대로 둠 */
+function rf_ex(items){const k=rf_ed(),f=()=>items.find(x=>x.t==='ref'&&rf_is(k,x.key));if(k==null){if(!RFV.busy())RF_K={};return}
+  let x=f();if(!x&&!RFV.busy()){RF_K={};x=f();if(!x)S.ui.ed=''}if(!x)return;const s=S.ui.rf_st;if(s&&s[0]===k)x.start=s[1];else S.ui.rf_st=[k,x.start]}
+const rf_line=(n,p,u)=>[n,p,u].join(' | ').replace(/(\s*\|\s*)+$/,''),rf_url=u=>String(u||'').trim().replace(/\|/g,'%7C');
+/* 같은 링크를 넣어 둔 모든 기획전의 줄을 함께 고침 */
+const RFV=saver(async(k,d)=>{const x=rf_items().find(i=>i.t==='ref'&&rf_is(k,i.key));if(!x||!A()||S.ro)return true;
+  const was=x.key,name=rf_cl('name' in d?d.name:x.name)||x.name,period=rf_cl('period' in d?d.period:x.period),url=rf_url('url' in d?d.url:x.url),key=rf_key(url,name),line=rf_line(name,period,url);
+  if(url&&!okUrl(url)){toast('https:// 로 시작하는 링크를 적어 주세요');return false}
+  if(key!==was&&S.camps.some(c=>L(c.refs).some(l=>rf_lk(l)===key))){toast('이미 등록된 기획전이에요');return false}
+  RF_K[k]=[was,key];const oks=await Promise.all(S.camps.filter(c=>L(c.refs).some(l=>rf_lk(l)===was)).map(c=>{const refs=L(c.refs).map(l=>rf_lk(l)===was?line:l);return W.upd('camps/'+c.id,{refs}).then(ok=>{if(ok)c.refs=refs;return ok})}));
+  if(oks.every(Boolean)){RF_K[k]=[key];return true}return false});
+ED_END.push(async()=>rf_ed()==null||RFV.all());
+VIEWS['plan-history']=()=>{const items=rf_items();rf_ex(items);const f=S.ui.rf_f||'all',c=C(),staff=A()&&!S.ro;
   const nRef=items.filter(x=>x.t==='ref').length,nOwn=items.length-nRef;
   let h=head('기획전 히스토리',staff&&c?`<button type="button" class="rf-add" data-a="rfRefAdd">${IC.plus}<span>참고 기획전</span></button>`:'',esc('기획전 '+items.length+'개'));
   h+=`<div class="rf-tools"><label class="rf-srch" data-keep>${RF_IC.search}<input type="search" class="rf-q" value="${esc(S.ui.rf_q||'')}" placeholder="기획전 · 혜택 · 이벤트 검색" aria-label="기획전 검색" autocomplete="off" spellcheck="false"></label><div class="segc" role="tablist" aria-label="보기">${[['all','전체',items.length],['ref','참고 기획전',nRef],['own','우리 기획전',nOwn]].map(([k,l,n])=>`<button type="button" role="tab" class="${f===k?'on':''}" aria-selected="${f===k}" data-a="rfF" data-f="${k}">${l}<i>${n}</i></button>`).join('')}</div></div>`;
@@ -240,37 +258,36 @@ VIEWS['plan-history']=()=>{const items=rf_items(),f=S.ui.rf_f||'all',c=C(),staff
 /* 검색 · 보기 필터 (다시 그리지 않고 바로 걸러서 입력 중 커서를 지킴) */
 function rf_filter(){const root=document.querySelector('#app .rf-hist');if(!root)return;
   const ws=String(S.ui.rf_q||'').trim().toLowerCase().split(/\s+/).filter(Boolean),f=S.ui.rf_f||'all';let any=0;
-  root.querySelectorAll('.rf-g').forEach(g=>{let n=0;g.querySelectorAll('.rf-hc').forEach(el=>{const ok=(f==='all'||el.dataset.t===f)&&ws.every(w=>(el.dataset.q||'').includes(w));el.hidden=!ok;if(ok)n++});
+  root.querySelectorAll('.rf-g').forEach(g=>{let n=0;g.querySelectorAll('.rf-hc').forEach(el=>{const ok=el.classList.contains('gx')||(f==='all'||el.dataset.t===f)&&ws.every(w=>(el.dataset.q||'').includes(w));el.hidden=!ok;if(ok)n++});
     g.hidden=!n;const i=g.querySelector('.rf-gh i');if(i)i.textContent=n;any+=n});
   const e=root.querySelector('.rf-none');if(e)e.hidden=!!any}
-AFTER['plan-history']=()=>{rf_ensure();rf_filter()};
+AFTER['plan-history']=()=>{rf_ensure();rf_filter();document.querySelectorAll('.rf-ef textarea').forEach(taFit)};
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('rf-q'))return;S.ui.rf_q=t.value;rf_filter()});
+/* 링크는 다 적기 전이나 비운 동안에는 저장하지 않고 커서가 빠질 때 저장 */
+document.addEventListener('input',e=>{const t=e.target,f=t&&t.dataset&&t.dataset.rf,k=rf_ed();if(!f||k==null)return;const v=t.value.replace(/\n+/g,'');if(f==='url'){taFit(t);if(!okUrl(rf_url(v)))return}RFV.put(k,{[f]:v})});
+document.addEventListener('focusout',e=>{const t=e.target,f=t&&t.dataset&&t.dataset.rf,k=rf_ed();if(!f||k==null)return;if(f==='url'){const x=rf_items().find(i=>i.t==='ref'&&rf_is(k,i.key)),v=t.value.replace(/\n+/g,'');if(x&&rf_url(v)!==rf_url(RFV.get(k,{url:x.url}).url)){RFV.put(k,{url:v},1);return}}RFV.all()});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.isComposing||e.keyCode===229||!t||!t.dataset||!t.dataset.rf)return;e.preventDefault();const xs=[...t.closest('.rf-ef').querySelectorAll('[data-rf]')],n=xs[xs.indexOf(t)+1];if(n)n.focus();else t.blur()});
+/* 다른 칸에 커서가 있는 동안 다른 사람이 고친 칸을 바로 보여 줌 */
+FRESH.push(()=>{const k=rf_ed(),b=k!=null&&document.querySelector('#app .rf-hc.gx'),x=b&&rf_items().find(i=>i.t==='ref'&&rf_is(k,i.key));if(x)b.querySelectorAll('[data-rf]').forEach(el=>{const f=el.dataset.rf;if(el!==document.activeElement&&!RFV.has(k,f))fillEl(el,String(x[f]||''))})});
 
-/* 참고 기획전 추가 · 수정 (관리자 · 담당자) · 지금 기획전의 refs 줄 "이름 | 기간 | 링크" 로 저장 */
-function rf_refSheet(x){if(!A()||S.ro)return;const isN=!x;if(isN&&!C()){toast('기획전을 먼저 골라 주세요');return}
-  sheet({t:isN?'참고 기획전 추가':'참고 기획전 수정',ok:'저장',ios:true,
-    html:grp(fi('name','이름',x?x.name:'','text','예) 2025 홀리데이 기획전')+fi('period','기간',x?x.period:'','text','예) 2025.12.1 – 12.25')+fi('url','링크',x?x.url:'','url','https://hi.thehyundai.com/contents/…'))+(isN?'':`<button type="button" class="dang" data-a="rfRefDel" data-key="${esc(x.key)}">삭제</button>`),
+/* 참고 기획전 추가 (관리자 · 담당자) · 지금 기획전의 refs 줄 "이름 | 기간 | 링크" 로 저장 */
+function rf_refSheet(){if(!A()||S.ro)return;if(!C()){toast('기획전을 먼저 골라 주세요');return}
+  sheet({t:'참고 기획전 추가',ok:'저장',ios:true,
+    html:grp(fi('name','이름','','text','예) 2025 홀리데이 기획전')+fi('period','기간','','text','예) 2025.12.1 – 12.25')+fi('url','링크','','url','https://hi.thehyundai.com/contents/…')),
     onOpen:b=>{const i=b.querySelector('[name=name]');if(i)setTimeout(()=>i.focus(),80)},
-    onOk:async(f,v)=>{const name=rf_cl(v.name),period=rf_cl(v.period),url=String(v.url||'').trim().replace(/\|/g,'%7C');
+    onOk:async(f,v)=>{const name=rf_cl(v.name),period=rf_cl(v.period),url=rf_url(v.url);
       if(!name){toast('이름을 적어 주세요');return false}
       if(url&&!okUrl(url)){toast('https:// 로 시작하는 링크를 적어 주세요');return false}
-      const line=[name,period,url].join(' | ').replace(/(\s*\|\s*)+$/,''),key=rf_key(url,name);
-      if(isN){const cc=C();if(!cc)return false;const ls=L(cc.refs);if(ls.some(l=>rf_lk(l)===key)){toast('이미 등록된 기획전이에요');return false}
-        return W.upd('camps/'+cc.id,{refs:[...ls,line]})}
-      /* 같은 링크를 넣어 둔 모든 기획전의 줄을 함께 고침 */
-      const jobs=[];S.camps.forEach(cc=>{const ls=L(cc.refs);if(!ls.some(l=>rf_lk(l)===x.key))return;const seen=new Set(),nx=[];
-        ls.forEach(l=>{const nl=rf_lk(l)===x.key?line:l,k2=rf_lk(nl);if(seen.has(k2))return;seen.add(k2);nx.push(nl)});jobs.push(W.upd('camps/'+cc.id,{refs:nx}))});
-      if(!jobs.length)return false;
-      return (await Promise.all(jobs)).every(Boolean)}})}
+      const key=rf_key(url,name),cc=C();if(!cc)return false;const ls=L(cc.refs);if(ls.some(l=>rf_lk(l)===key)){toast('이미 등록된 기획전이에요');return false}
+      return W.upd('camps/'+cc.id,{refs:[...ls,rf_line(name,period,url)]})}})}
 
 Object.assign(ACT,{
   rfF:el=>{S.ui.rf_f=el.dataset.f||'all';el.parentNode.querySelectorAll('button').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});rf_filter()},
-  rfRefAdd:()=>rf_refSheet(null),
-  rfRefEdit:el=>{const x=rf_items().find(i=>i.t==='ref'&&i.key===el.dataset.key);if(x)rf_refSheet(x)},
+  rfRefAdd:()=>rf_refSheet(),
   rfRefDel:async el=>{if(!A()||S.ro)return;const key=el.dataset.key,x=rf_items().find(i=>i.t==='ref'?i.key===key:i.refKey===key);if(!x)return;const own=x.t==='own';
     const many=x.from.length>1?' · 기획전 '+x.from.length+'곳에서 함께 빠져요':'';
     if(!(await ask(own?'참고 기획전에서 뺄까요?':'참고 기획전을 삭제할까요?',x.name+many,own?'빼기':'삭제',1)))return;
     const jobs=[];S.camps.forEach(cc=>{const ls=L(cc.refs),nx=ls.filter(l=>rf_lk(l)!==key);if(nx.length!==ls.length)jobs.push(W.upd('camps/'+cc.id,{refs:nx}))});
     if(!jobs.length)return;
-    if((await Promise.all(jobs)).every(Boolean)){if(SH)shClose();toast(own?'뺐어요':'삭제했어요')}},
+    if((await Promise.all(jobs)).every(Boolean)){const k=rf_ed();if(k!=null&&rf_is(k,key)){RFV.drop(k);RF_K={};S.ui.ed='';sched()}toast(own?'뺐어요':'삭제했어요')}},
   rfCamp:el=>{const c=S.camps.find(x=>x.id===el.dataset.id);if(!c)return;S.cid=c.id;LS.set('camp',c.id);subCamp(c.id);toast('기획전을 바꿨어요');go('today')}});
