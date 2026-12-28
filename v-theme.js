@@ -544,10 +544,10 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest)return;
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest)return;const box=t.closest('.th-props.gx');if(!box)return;const cid=box.dataset.cid,k=t.dataset.th;
   if(k==='open'||k==='close'){const per=t.closest('.th-per');th_later('per',()=>th_savePer(cid,k,per,true),700);return}
   const w=t.closest('[data-th="teams"]');if(w&&t.type==='hidden'){th_drop('teams');th_st(th_saveTeams(cid,w))}});
-document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.closest)return;const box=t.closest('.th-props.gx,.th-nh.gx');if(!box)return;const k=t.dataset.th;
-  if(k==='name'){th_now('name');if(!t.value.trim()){const c=th_camp(box.dataset.cid);if(c)t.value=c.name||'';toast('기획전명을 적어 주세요')}}
-  else if(k==='content'){th_drop('content');th_st(th_saveCont(box.dataset.cid,t,false))}
-  else if(k==='open'||k==='close'){th_drop('per');th_st(th_savePer(box.dataset.cid,k,t.closest('.th-per'),false))}
+document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.closest)return;const box=t.closest('.th-props.gx,.th-nh.gx');if(!box)return;const k=t.dataset.th,away=isAway(t);
+  if(k==='name'){th_now('name');if(!away&&!t.value.trim()){const c=th_camp(box.dataset.cid);if(c)t.value=c.name||'';toast('기획전명을 적어 주세요')}}
+  else if(k==='content'){th_drop('content');th_st(th_saveCont(box.dataset.cid,t,away))}
+  else if(k==='open'||k==='close'){th_drop('per');th_st(th_savePer(box.dataset.cid,k,t.closest('.th-per'),away))}
   else if(k==='title')th_now('title');
   else if(t.classList.contains('cpe'))th_now('teams')});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;const t=e.target;if(!t||!t.closest||!t.closest('.th-props.gx,.th-nh.gx'))return;const k=t.dataset.th;
@@ -569,7 +569,7 @@ function th_stPer(cid,row,k,quiet){const c=th_camp(cid),id=row&&row.dataset.id,x
 const th_stEl=t=>{const k=t&&t.dataset&&t.dataset.st,b=k&&t.closest('.th-steps.ed'),r=b&&t.closest('.th-se');return r?{k,row:r,id:r.dataset.id,cid:b.dataset.cid}:null};
 document.addEventListener('input',e=>{const q=th_stEl(e.target);if(!q)return;svStat('저장 중');if(q.k==='who'){const v=e.target.value;th_later('st:'+q.id+':who',()=>th_stWho(q.cid,q.id,v),900)}});
 document.addEventListener('change',e=>{const q=th_stEl(e.target);if(q&&q.k!=='who')th_later('st:'+q.id+':'+q.k,()=>th_stPer(q.cid,q.row,q.k,true),700)});
-document.addEventListener('focusout',e=>{const q=th_stEl(e.target);if(!q)return;if(q.k==='who')th_now('st:'+q.id+':who');else{th_drop('st:'+q.id+':'+q.k);th_st(th_stPer(q.cid,q.row,q.k,false))}});
+document.addEventListener('focusout',e=>{const q=th_stEl(e.target);if(!q)return;if(q.k==='who')th_now('st:'+q.id+':who');else{th_drop('st:'+q.id+':'+q.k);th_st(th_stPer(q.cid,q.row,q.k,isAway(e.target)))}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&th_stEl(e.target)){e.preventDefault();e.target.blur()}});
 window.addEventListener('resize',()=>{if(S.route==='today'||S.route==='plan-report')th_after()});
 /* 창을 닫기 전에 기다리던 저장(기획전명 · 콘텐츠 ID · 기간 · 팀 · 메모 제목)을 바로 보냄 */

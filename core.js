@@ -56,7 +56,7 @@ const PSEUDO={
 const NAV=[{k:'today',t:'투데이',ic:'today'},
   {g:'기획'},{k:'plan-camp',t:'캠페인 기획',ic:'plan'},{k:'plan-ref',t:'모듈 레퍼런스',ic:'ref'},{k:'plan-report',t:'메모',ic:'doc'},{k:'plan-history',t:'기획전 히스토리',ic:'archive'},
   {g:'취합'},{k:'collect-products',t:'상품',ic:'collect'},{k:'collect-benefit',t:'혜택',ic:'gift'},{k:'collect-live',t:'라이브',ic:'live'},{k:'collect-event',t:'이벤트',ic:'star'},{k:'collect-mine',t:'내 항목',ic:'me',md:1},
-  {g:'운영'},{k:'slots',t:'편성',ic:'slots'},{k:'slots-ad',t:'광고',ic:'ad'}];
+  {g:'운영'},{k:'slots',t:'편성',ic:'slots'},{k:'slots-ad',t:'광고',ic:'ad'},{k:'slots-da',t:'DA · 브랜드검색',s:'DA',ic:'da'}];
 const ROUTES=NAV.filter(x=>x.k).map(x=>x.k).concat(['search']);
 const OLDR={'plan-theme':'today',plan:'plan-camp','plan-mods':'plan-camp',collect:'collect-products'};
 /* MD에게 보일 화면의 기본값 · 관리자가 '링크 공유'에서 화면마다 켜고 끔 */
@@ -71,6 +71,7 @@ const IC={today:sv('<path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/>'),
   collect:sv('<path d="M9 3.5h6v3H9z"/><path d="M15 5h3.5v15.5h-13V5H9"/><path d="M9 11h6M9 15h4"/>'),
   slots:sv('<rect x="4" y="4.5" width="16" height="6" rx="1.8"/><rect x="4" y="13.5" width="9" height="6" rx="1.8"/><rect x="16" y="13.5" width="4" height="6" rx="1.8"/>'),
   ad:sv('<path d="M4 9.5v5h3l6 4V5.5l-6 4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M18.6 6.8a7 7 0 0 1 0 10.4"/>'),
+  da:sv('<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M4 16.500l4.500-4.500 4 4 2.500-2.500 5 4.500"/><circle cx="15.500" cy="9.500" r="1.400"/>'),
   down:sv('<path d="M6 9l6 6 6-6"/>',2.2),updn:sv('<path d="M8 10l4-4 4 4M8 14l4 4 4-4"/>',2),check:sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>',2.6),plus:sv('<path d="M12 5v14M5 12h14"/>',2),more:sv('<path d="M5.5 12h.01M12 12h.01M18.5 12h.01"/>',2.8),minus:sv('<path d="M6.5 12h11"/>',2.8),x:sv('<path d="M6 6l12 12M18 6 6 18"/>',2),
   left:sv('<path d="M15 5l-7 7 7 7"/>',2.2),right:sv('<path d="M9 5l7 7-7 7"/>',2.2),
   eye:sv('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -270,6 +271,10 @@ function svStat(t){SV=t;document.querySelectorAll('.sv-st').forEach(e=>{e.textCo
 const FSZ=!!(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'));
 /* 날짜 칸이 비었는지 모양으로 알 수 있게 (index.html의 [value=""]) */
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.type==='date')t.setAttribute('value',t.value)},true);
+/* 줄바꿈 없는 칸에 붙여 넣은 여러 줄은 띄어서 이음 · u 링크 · 경로: 꺾인 주소와 경로는 그대로 잇고, 다음 줄이 설명이나 다른 주소면 띄어 씀 */
+const ln1=(t,u)=>!u?t.replace(/\n+/g,' '):t.split('\n').reduce((a,l)=>{const s=l.trim(),b=a.trimEnd();return !s?a:!b?l:/^(?!\\\\).*\\/.test(s)?a+l:b+(/^[!-~]+$/.test(s)&&!/^(https?:|www\.|\\\\)/.test(s)&&/[/?&=%#]\n|\n.*[/?&=%#]/.test(b+'\n'+s)?'':' ')+s},'');
+/* 창만 떠남 · 다른 창이나 탭에 다녀올 때도 focusout이 오지만 커서는 그 칸에 그대로라, 저장만 하고 적던 글은 정리하거나 되돌리지 않음 */
+const isAway=t=>t===document.activeElement;
 const taFit=t=>{if(FSZ||!t)return;t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'};
 /* 작은 목록 창 (맥 팝업 메뉴) · popM(누른 버튼, [{t 글자, on 지금 값, red 빨간 글자, f 동작}]) */
 let PM=null;
@@ -299,15 +304,21 @@ async function edEnd(){const a=document.activeElement;if(a&&a!==document.body&&a
 let lateT=0;
 function lateMsg(){const bz=()=>WP.size||SVS.some(x=>x.busy());if(!bz())return;toast('아직 저장 중이에요. 이 창을 닫지 말아 주세요');clearInterval(lateT);lateT=setInterval(()=>{if(!bz()){clearInterval(lateT);toast('저장했어요')}},400)}
 
+/* 빠르게 두 번 누르기: 화면이 바뀐 바로 뒤의 두 번째 누름은 어디에 떨어져도 무시 (막 열린 창이나 펼친 칸에 있던 단추가 눌리지 않게)
+   첫 번째 누름부터 바뀐 화면에서 했으면 무시하지 않음 (막 펼친 칸의 낱말을 두 번 눌러 고를 때)
+   db1() = 화면이 바뀜 · 창 열기와 닫기, 메뉴 · 기획전 · 모듈 열고 닫기 · 수정 바꾸기(render), 목록 펼치기에서 부름 */
+let dbT=0,dnT=0;const db1=()=>{dbT=Date.now()};
+['mousedown','click'].forEach(n=>document.addEventListener(n,e=>{if(n==='mousedown'&&e.detail===1)dnT=Date.now();if(e.detail>1&&dnT<=dbT&&Date.now()-dbT<600){e.preventDefault();e.stopImmediatePropagation()}},true));
+
 /* 글을 쓰다가 버튼 · 메뉴를 누를 때 커서가 먼저 빠져 화면이 다시 그려지면 클릭이 사라지므로 막고, 클릭 직전에 커서를 뺌
    (완료 · 수정은 edEnd에서 직접 처리) */
-const CLK='[data-a],#sdNav a,#tb a,#app .seg a';
+const CLK='[data-a],#sdNav a,#tb a,#app .seg a,#app .ad-im label';
 document.addEventListener('mousedown',e=>{const t=e.target;if(!t.closest)return;if(t.closest('.ed-b')){e.preventDefault();return}if(editing()&&!t.closest('input,textarea,select,[contenteditable="true"]')&&t.closest(CLK))e.preventDefault()});
 document.addEventListener('click',e=>{if(!editing())return;const b=e.target.closest&&!e.target.closest('input,textarea,select,[contenteditable="true"]')&&e.target.closest(CLK);if(b&&b.dataset.a!=='edTg')document.activeElement.blur()},true);
 
 /* 지금 보고 있는 메뉴를 다시 누르면: 모듈을 열어 둔 상태면 목록으로, 아니면 맨 위로 */
 /* 빠르게 두 번 눌러도 한 번만: 지우기(다음 줄까지 지우지 않게) · 수정/완료(열렸다 바로 닫히지 않게) · 새 메모 */
-document.addEventListener('click',e=>{if(e.detail>1&&e.target.closest&&e.target.closest('[data-a=slOk],[data-a=adSubDel],[data-a=adOk],[data-a=adUse],[data-a=coDel],[data-a=coLnDel],[data-a=cfTabDel],[data-a=cfDel],[data-a=edTg],[data-a=cfEdit],[data-a=cfBack],[data-a=pcAskOk],[data-a=pcAskNo],[data-a=th_new]')){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('click',e=>{if(e.detail>1&&e.target.closest&&e.target.closest('[data-a=slOk],[data-a=adSubDel],[data-a=adOk],[data-a=daOk],[data-a=daDel],[data-a=daAdd],[data-a=adUse],[data-a=coDel],[data-a=coLnDel],[data-a=cfTabDel],[data-a=cfDel],[data-a=edTg],[data-a=cfEdit],[data-a=cfBack],[data-a=pcAskOk],[data-a=pcAskNo],[data-a=th_new]')){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#sdNav a,#tb a');if(!a||a.getAttribute('href')!==location.hash||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();const r=location.hash.slice(1);if(r!==S.route&&routeOK(r)){go(r);return}if(S.route==='collect-products'&&co_cur())co_back0();else window.scrollTo({top:0,behavior:'smooth'})});
 
 const rteSave={};
@@ -365,7 +376,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)SVS.forEach
    edit: 보기 팝업 · 오른쪽 위 '수정'을 누르면 수정 팝업을 여는 함수
    ios:true → 좌상단 닫기(X) · 우상단 저장(✓) 동그라미 버튼 (iOS 일정 등록 팝업 형태) */
 let SH=null;
-function sheet(o){SH=o;$('#shT').textContent=o.t;[$('#shOk'),$('#shOk2')].forEach(ok=>{ok.hidden=!o.ok;ok.textContent=o.ok||'';ok.disabled=false});
+function sheet(o){SH=o;db1();$('#shT').textContent=o.t;[$('#shOk'),$('#shOk2')].forEach(ok=>{ok.hidden=!o.ok;ok.textContent=o.ok||'';ok.disabled=false});
   const sc=$('.sh-c');sc.classList.toggle('w',!!o.wide);sc.classList.toggle('x',o.cls==='x');sc.classList.toggle('ios',!!o.ios);
   $('#shX').hidden=!o.ios;const V=$('#shV'),pen=!!o.edit;V.hidden=!o.ios||!(o.ok||pen);V.classList.toggle('pen',pen);V.innerHTML=pen?'수정':IC.check;V.setAttribute('aria-label',pen?'수정':'저장');V.title=pen?'수정':'저장';
   $('#shB').innerHTML=`<form id="shF" autocomplete="off" novalidate>${o.html}</form>`;$('#shB').scrollTop=0;
@@ -374,14 +385,14 @@ function sheet(o){SH=o;$('#shT').textContent=o.t;[$('#shOk'),$('#shOk2')].forEac
 const shVal=()=>JSON.stringify(formVals($('#shF')));
 /* 닫기 · Esc · 창 바깥: 적은 내용이 있으면 버릴지 먼저 물어봄 */
 async function shAsk(){const o=SH;if(!o)return;if(o.onOk&&shVal()!==o.v0&&!(await ask('적은 내용을 버릴까요?','','버리기',1)))return;if(SH===o)shClose()}
-function shClose(){if(!SH)return;const o=SH;SH=null;$('#sheet').hidden=true;$('#shB').innerHTML='';document.body.style.overflow=document.body.style.paddingRight='';if(o.onClose)o.onClose();sched()}
+function shClose(){if(!SH)return;const o=SH;SH=null;db1();$('#sheet').hidden=true;$('#shB').innerHTML='';document.body.style.overflow=document.body.style.paddingRight='';if(o.onClose)o.onClose();sched()}
 function formVals(f){const o={};for(const el of f.elements){if(!el.name)continue;if(el.type==='checkbox')o[el.name]=el.checked;else if(el.type==='radio'){if(el.checked)o[el.name]=el.value;else if(!(el.name in o))o[el.name]=''}else o[el.name]=String(el.value).trim()}return o}
-function ask(t,m,yes,red){return new Promise(r=>{$('#alT').textContent=t;$('#alM').textContent=m||'';const Y=$('#alY'),N=$('#alN');Y.textContent=yes||'확인';Y.className=red?'r':'';$('#alert').hidden=false;const done=v=>{$('#alert').hidden=true;Y.onclick=N.onclick=null;r(v)};Y.onclick=()=>done(true);N.onclick=()=>done(false);setTimeout(()=>Y.focus(),50)})}
+function ask(t,m,yes,red){return new Promise(r=>{$('#alT').textContent=t;$('#alM').textContent=m||'';const Y=$('#alY'),N=$('#alN');Y.textContent=yes||'확인';Y.className=red?'r':'';$('#alert').hidden=false;db1();const done=v=>{$('#alert').hidden=true;db1();Y.onclick=N.onclick=null;r(v)};Y.onclick=()=>done(true);N.onclick=()=>done(false);setTimeout(()=>Y.focus(),50)})}
 /* act: {t:'되돌리기', f} · 알림 안에 누를 수 있는 버튼을 하나 붙임 */
 /* 날짜 칸에 연도를 두 자리만 치면(27) 2027년으로 */
 function dtFix(t){if(!t||t.type!=='date'||!/^00\d\d-/.test(t.value))return;t.value='20'+t.value.slice(2);['input','change'].forEach(k=>t.dispatchEvent(new Event(k,{bubbles:true})))}
-document.addEventListener('focusout',e=>dtFix(e.target),true);
-function toast(m,act){const t=$('#toast');t.textContent=m;t.classList.toggle('act',!!act);if(act){const b=document.createElement('button');b.type='button';b.textContent=act.t;b.onclick=()=>{t.classList.remove('on','act');act.f()};t.appendChild(b)}
+document.addEventListener('focusout',e=>{if(!isAway(e.target))dtFix(e.target)},true);
+function toast(m,act){const t=$('#toast');t.textContent=m;t.classList.toggle('act',!!act);if(act){db1();const b=document.createElement('button');b.type='button';b.textContent=act.t;b.onclick=()=>{db1();t.classList.remove('on','act');act.f()};t.appendChild(b)}
   t.classList.add('on');clearTimeout(toast.t);/* 긴 글은 읽을 수 있게 조금 더 오래 */toast.t=setTimeout(()=>t.classList.remove('on','act'),act?7000:Math.max(2600,String(m).length*70))}
 async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg||'복사했어요')}catch(e){sheet({t:'복사',ok:null,html:grp(fta('x','전체 선택해 복사해 주세요',txt,'tall'))});setTimeout(()=>{const x=$('#shB textarea');if(x){x.focus();x.select()}},350)}}
 async function save(name,txt){let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
@@ -439,6 +450,8 @@ css(`.lk-r{display:flex;align-items:center;gap:12px;min-height:52px;padding:9px 
 .lk-s>svg{flex:none;width:19px;height:19px;color:var(--ink2)}.lk-s b{flex:1;min-width:0;font-size:14.5px;font-weight:500}
 .lk-s.off{opacity:.38;pointer-events:none}
 .lk-sh>.lk-s:nth-child(n+3)::before{content:'';position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--sep)}.lk-sh>.lk-s:nth-child(even)::after{content:'';position:absolute;top:0;bottom:0;left:0;border-left:.5px solid var(--sep)}
+/* 개수가 홀수면 마지막 줄은 두 칸을 다 씀 */
+.lk-sh>.lk-s:last-child:nth-child(odd){grid-column:1/-1}
 @media (max-width:560px){.lk-sh{grid-template-columns:1fr}.lk-sh>.lk-s+.lk-s::before{content:'';position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--sep)}.lk-sh>.lk-s:nth-child(even)::after{display:none}}
 .lk-e{margin:4px 14px 12px;color:var(--red,#E5484D);font-size:13px;line-height:1.5}
 .lk-n{display:block;margin:2px auto 6px;border:0;background:none;color:var(--ink2,#8E8E93);font-size:13px;text-decoration:underline;cursor:pointer}`);
@@ -523,18 +536,22 @@ let rq=0;
 function sched(){if(rq)return;rq=1;const go=()=>{if(!rq)return;rq=0;render()};requestAnimationFrame(go);setTimeout(go,80)}
 function editing(){const a=document.activeElement;return !!(a&&a!==document.body&&a.closest&&a.closest('#app')&&(a.isContentEditable||a.closest('[data-keep]')||(a.matches('input,textarea,select')&&a.closest('.gx'))))}
 document.addEventListener('focusout',()=>{if(render.pend)setTimeout(()=>{if(render.pend&&!editing()){render.pend=false;sched()}},30)},true);
+/* 창을 켜 둔 채 날이 바뀌면 다시 그림 (남은 날짜 · 요청 글의 마감이 어제 것으로 남지 않게) */
+let dyT=tdy();setInterval(()=>{if(dyT!==tdy()){dyT=tdy();sched()}},60000);
 function fixRoute(){let r=OLDR[S.route]||S.route;/* 기획전을 불러오기 전에는 주소에 적힌 화면을 그대로 기억 (링크 공유에서 켠 화면인지 아직 모름) */if(S.boot||(S.db&&!S.got.camps)){S.route=ROUTES.includes(r)?r:'today';return}
   if(r==='search'&&!S.q)r='';
   if(!ROUTES.includes(r)||!routeOK(r)){r=routeOK('today')?'today':(NAV.find(navOK)||{k:'today'}).k}
   S.route=r}
 /* 메뉴 옆 빨간 숫자 · 챙길 일이 있는 화면은 모두 표시
-   투데이 = 기한 / 캠페인 기획 = 해결 전 피드백 (MD는 안 읽은 답변) / 상품 = 확인 안 한 항목 + 1차 마감이 된 채울 모듈 + 답할 모듈 추가 제안 / 혜택 · 라이브 · 이벤트 = 확인 안 한 항목 / 편성 = 신청할 때가 된 구좌 · 신청한 뒤 내용이 바뀐 구좌 */
+   투데이 = 기한 / 캠페인 기획 = 해결 전 피드백 (MD는 안 읽은 답변) / 상품 = 확인 안 한 항목 + 1차 마감이 된 채울 모듈 + 답할 모듈 추가 제안 / 혜택 · 라이브 · 이벤트 = 확인 안 한 항목 / 편성 = 신청할 때가 된 구좌 · 신청한 뒤 내용이 바뀐 구좌 / 광고 · DA = 신청한 뒤 내용이 바뀐 양식 */
 function todoOf(k){if(!C())return 0;
   if(k==='today')return A()?lateList(C()).n:0;
   if(k==='plan-camp')return fbTodo();
   if(k==='collect-products')return unseen(k)+(A()?lateList(C()).short.length+askTodo():0);
   if(/^collect-(benefit|live|event)$/.test(k))return unseen(k);
   if(k==='slots')return A()?sl_due().length:0;
+  if(k==='slots-ad')return A()&&S.got.slots?AD_K.filter(x=>ad_st(x,ad_d(x),C())==='r').length:0;
+  if(k==='slots-da')return A()&&S.got.slots?DA_K.filter(x=>da_st(x)==='r').length:0;
   return 0}
 const todoN=n=>n?`<em>${n>99?'99+':n}</em>`:'';
 function renderSide(){const c=C();
@@ -554,8 +571,9 @@ function renderSide(){const c=C();
     else f+=`<button type="button" data-a="pfIn"><span class="sd-av g">${IC.me}</span><span>관리자 로그인</span></button>`}
   $('#sdFoot').innerHTML=f}
 /* 휴대폰 아래 메뉴: 묶음마다 켜져 있는 첫 화면으로 */
-function renderTabbar(){const grpOf=r=>r.split('-')[0],TT={today:'투데이',plan:'기획',collect:'취합',slots:'편성'},tl=Object.keys(TT).map(g=>NAV.find(x=>x.k&&grpOf(x.k)===g&&navOK(x))).filter(Boolean);
-  $('#tb').innerHTML=tl.map(x=>{const t=x.k,g=grpOf(t),ad=t==='slots-ad',n=g==='collect'?['products','benefit','live','event'].reduce((a,k)=>a+(routeOK('collect-'+k)?todoOf('collect-'+k):0),0):g==='slots'?(ad?0:todoOf('slots'))+todoOf('slots-ad'):todoOf(t);return `<a href="#${t}" class="${grpOf(S.route)===g?'on':''}">${ad?IC[x.ic]:IC[g]}${ad?x.t:TT[g]}${n?`<i>${n>99?'99+':n}</i>`:''}</a>`}).join('')}
+function renderTabbar(){const grpOf=r=>r.split('-')[0],TT={today:'투데이',plan:'기획',collect:'취합',slots:'편성'},IN={collect:['products','benefit','live','event'].map(k=>'collect-'+k),slots:['slots','slots-ad','slots-da']},tl=Object.keys(TT).map(g=>NAV.find(x=>x.k&&grpOf(x.k)===g&&navOK(x))).filter(Boolean);
+  /* 편성이 꺼져 있고 광고나 DA만 켜져 있으면 그 화면의 이름으로 */
+  $('#tb').innerHTML=tl.map(x=>{const t=x.k,g=grpOf(t),own=g==='slots'&&t!=='slots',n=IN[g]?IN[g].reduce((a,k)=>a+(routeOK(k)?todoOf(k):0),0):todoOf(t);return `<a href="#${t}" class="${grpOf(S.route)===g?'on':''}">${own?IC[x.ic]:IC[g]}${own?x.s||x.t:TT[g]}${n?`<i>${n>99?'99+':n}</i>`:''}</a>`}).join('')}
 /* 모바일에서 같은 묶음의 메뉴를 위쪽 분할 버튼으로 */
 function mSeg(){if(DESK.matches)return '';const gk=S.route.split('-')[0];if(gk!=='plan'&&gk!=='collect'&&gk!=='slots')return '';const xs=NAV.filter(x=>x.k&&x.k.split('-')[0]===gk&&navOK(x));if(xs.length<2)return '';
   return `<div class="seg" role="tablist">${xs.map(x=>`<a role="tab" href="#${x.k}" class="${S.route===x.k?'on':''}">${x.t}${(n=>n?` <em class="rb-n">${n>99?'99+':n}</em>`:'')(todoOf(x.k))}</a>`).join('')}</div>`}
@@ -563,7 +581,8 @@ function mSeg(){if(DESK.matches)return '';const gk=S.route.split('-')[0];if(gk!=
 let KB=false;addEventListener('keydown',()=>{KB=true},true);addEventListener('pointerdown',()=>{KB=false},true);
 const kbKey=x=>JSON.stringify(x.dataset),kbAll=()=>[...document.querySelectorAll('#app button[data-a]')];
 function render(){if(editing()){render.pend=true;if(typeof co_fresh==='function')co_fresh();FRESH.forEach(f=>f());return}
-  fixRoute();renderSide();renderTabbar();
+  /* 모듈에서 모듈로 넘어갈 때는 뺌 ('다음'을 이어 눌러 넘길 수 있게) */
+  fixRoute();{const k=[S.route,S.cid,S.route==='collect-products'&&!!S.view,S.ui.ed].join();if(render.k!==k){render.k=k;db1()}}renderSide();renderTabbar();
   const ready=!S.boot&&S.db&&S.got.camps;
   const lv=LIVE[S.route];if(ready&&lv&&lv.can&&lv.can()){lv.patch();return}
   let h=STAFF()&&S.as?`<div class="mdbar"><span>${ROLE_N[S.as]} 화면으로 보는 중이에요</span><button type="button" data-a="viewAs" data-r="${S.role}">돌아가기</button></div>`:'';

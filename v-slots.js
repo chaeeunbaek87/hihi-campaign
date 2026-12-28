@@ -1,4 +1,4 @@
-/* v-slots.js — 편성 신청 (route 'slots') · 광고 신청은 v-ad.js (화면 모양 .ad-* 는 같이 씀)
+/* v-slots.js — 편성 신청 (route 'slots') · 광고 신청은 v-ad.js, DA · 브랜드검색은 v-da.js (화면 모양 .ad-* · .sl-* 는 같이 씀)
    신청할 곳은 늘 다섯 곳: 그리팅배너 · 전문관배너 · 배너+상품2열(1) · 아이콘키워드배너(하이라이트) · 샵메인 (2월에 여는 기획전부터 이름이 바뀌는 곳은 t2)
    위에서 하나를 고르면 왼쪽은 적는 칸, 오른쪽은 미리보기와 규격 · 오른쪽 위 '수정'을 누르면 그 자리에서 바로 적고 자동 저장, '완료'를 누르면 다시 보기
    적은 내용 = slots/{기획전 id}_sl_{gr|hall|bp|kw|shop} {camp, kind:'sl', ch, ti 타이틀(전문관명 · 키워드명), sb 서브타이틀, mo 더보기 문구, img 누끼컷 · KV 파일,
@@ -85,7 +85,7 @@ css(`
  .ad-t.sl-5 button.on{box-shadow:none}.ad-t.sl-5 button+button{border-top:1px solid var(--ln)}
  .ad-t.sl-5 .i{flex:none;width:34px;height:34px}.ad-t.sl-5 .i svg{width:20px;height:20px}.ad-t.sl-5 .x{flex:1}.ad-t.sl-5 b{font-size:15.5px;line-height:21px}.ad-t.sl-5 .sl-st{flex:none}
  .sl-2{grid-template-columns:1fr}.ad-f .sl-1{flex-wrap:wrap;gap:4px 12px}.ad-f .sl-1 .th-in{flex:1 0 100%}
- .ad-f:not(.gx) .ad-r.c{display:grid;grid-template-columns:minmax(0,1fr) auto}.ad-r.c .ad-k{grid-column:1/3}}
+ .ad-f:not(.gx) .ad-r.c{display:grid;grid-template-columns:minmax(0,1fr) auto}.ad-r.c .sl-cp{grid-area:1/2}.ad-r.c .ad-v{grid-column:1/3}}
 `);
 const SL={ap:'편성 신청',md:'0091 마케팅',dir:'7. 플랫폼전략팀\\1.편성\\{연도}\\홈피드_그리팅배너'};
 const SL_DOC='확정파일에 기입 · Teams 채널 › 더현대Hi 편성 › 편성 확정',SL_PIC='jpg · png · gif 700KB 이하',SL_MOV=SL_PIC+'<br>영상 mp4 · avi · mpeg 10MB 이하',SL_TX=['글자','이미지에 넣지 않고 타이틀로 따로 등록'],SL_LN=['링크','HUB의 링크 칸 옆 돋보기에서 콘텐츠를 찾아 고르면 자동 입력'],SL_LATE=['늦을 때','HUB 신청을 먼저 하고, 기타 요청사항에 ‘이미지/소재 0월 0일까지 추후 전달 예정’<br>HUB에 올린 뒤 팀즈 파트방에서 편성 담당자에게 알리기'];
@@ -135,7 +135,8 @@ function sl_who(a,k){const m=sl_f()[a]||{},t=x=>String(m[x]||'').trim();if(m[k]!
 const sl_how=k=>{const h=(sl_f().how||{})[k];return h==null?SLA[k].how:String(h).trim()};
 /* 누끼컷을 올리는 공유 폴더 · 서버 주소는 기획전의 '이미지 경로'에서 가져옴 · 연도는 기획전에 맞춰 바뀜 */
 const sl_y=c=>String(c.open||tdy()).slice(0,4);
-const sl_dir=c=>{const h=sl_cs(c).map(x=>(/^\\\\[^\\]+\\[^\\]+/.exec(String(x.folder||'').trim())||[])[0]).find(Boolean);return (h?h+'\\':'')+sl_yr(SL.dir,c)};
+const sl_root=c=>sl_cs(c).map(x=>(/^\\\\[^\\]+\\[^\\]+/.exec(String(x.folder||'').trim())||[])[0]).find(Boolean)||'';
+const sl_dir=c=>{const h=sl_root(c);return (h?h+'\\':'')+sl_yr(SL.dir,c)};
 /* 경로의 {연도} ↔ 그 기획전의 연도 */
 const sl_yr=(p,c)=>p.split('{연도}').join(sl_y(c)),sl_yr0=(p,c)=>p.split('\\').map(x=>x===sl_y(c)?'{연도}':x).join('\\');
 const sl_path=c=>{const p=String(sl_f().path||'').trim();return p?sl_yr(p,c):sl_dir(c)};
@@ -218,27 +219,27 @@ AFTER.slots=()=>{th_after();document.querySelectorAll('.ad-f textarea').forEach(
 /* 쓰는 동안: 글자 수 · 미리보기를 바로 바꿈 (화면은 커서가 빠질 때 다시 그림) */
 function sl_live(k){const d=sl_d(k),has=sl_has(d);ad_okL(sl_st(k,d,sl_c()),k,'slOk','slCopy');document.querySelectorAll('.ad-f [data-a=slCopy],.ad-f [data-a=slOk]').forEach(b=>{b.hidden=!has});document.querySelectorAll('.ad-f [data-slc]').forEach(e=>{e.innerHTML=sl_cnt(k,e.dataset.slc,d)});const v=$('.sl-v');if(v)v.innerHTML=sl_pv(k,d)}
 document.addEventListener('input',e=>{const t=e.target,f=t&&t.closest&&t.closest('.ad-f.gx[data-sl]');if(!f)return;const k=f.dataset.sl,p=sl_p(k),D=t.dataset,c=sl_c();
-  if(D.sf){const u=D.sf==='url',v=t.value.replace(/\n+/g,u?'':' '),own=u?cidUrl(sl_id(c)):D.sf==='code'?sl_id(c):'';SLV.put(p,{[D.sf]:own&&v.trim()===own?'':v})}
-  else if(D.sc==='path'){const v=t.value.replace(/\n+/g,'').trim();SLV.put(SL_FX,{path:v===sl_dir(c)?'':sl_yr0(v,c)})}
-  else if(D.sc)SLV.put(SL_FX,{[D.sc]:{[k]:t.value.replace(/\n+/g,' ')}});
+  if(D.sf){const u=D.sf==='url',v=ln1(t.value,u),own=u?cidUrl(sl_id(c)):D.sf==='code'?sl_id(c):'';SLV.put(p,{[D.sf]:own&&v.trim()===own?'':v})}
+  else if(D.sc==='path'){const v=ln1(t.value,1).trim();SLV.put(SL_FX,{path:v===sl_dir(c)?'':sl_yr0(v,c)})}
+  else if(D.sc)SLV.put(SL_FX,{[D.sc]:{[k]:ln1(t.value)}});
   else if(D.sk){/* 숫자만 · 콘텐츠 주소나 번호가 든 글을 붙여 넣으면 번호만 뽑음 */let v=t.value;if(/\D/.test(v)){v=(/contents\/(\d+)/.exec(v)||[])[1]||(v.match(/\d{8,}/g)||[]).sort((a,b)=>b.length-a.length)[0]||v.replace(/\D/g,'');t.value=v}
     SLV.put('camps/'+c.id,{contentId:v});const n=sl_c(),d=sl_d(k);f.querySelectorAll('[data-sf=url],[data-sf=code]').forEach(x=>{fillEl(x,sl_v(k,x.dataset.sf,d,n));if(x.tagName==='TEXTAREA')taFit(x)})}
   else return;
   if(t.tagName==='TEXTAREA')taFit(t);sl_live(k)});
-document.addEventListener('focusout',e=>{const t=e.target,f=t&&t.closest&&t.closest('.ad-f.gx[data-sl]');if(!f)return;SLV.all();
+document.addEventListener('focusout',e=>{const t=e.target,f=t&&t.closest&&t.closest('.ad-f.gx[data-sl]');if(!f)return;SLV.all();if(isAway(t))return;
   /* 링크 · 랜딩 코드를 지우면 기본값으로 돌아간 것을 바로 보여 줌 */
   const k=f.dataset.sl,x=t.dataset.sf;if(/^(url|code)$/.test(x||'')&&!t.value.trim())fillEl(t,sl_v(k,x,sl_d(k),sl_c()))});
 /* 다른 칸에 커서가 있는 동안 다른 사람이 고친 칸을 바로 보여 줌 (내가 적는 중인 칸은 그대로) */
 FRESH.push(()=>{const f=document.querySelector('#app .ad-f.gx[data-sl]');if(!f||S.route!=='slots'||!S.got.slots||!sl_fx)return;const k=f.dataset.sl,p=sl_p(k),d=sl_d(k),c=sl_c(),me=document.activeElement;
   f.querySelectorAll('[data-sf],[data-sc],[data-sk]').forEach(el=>{const {sf,sc,sk}=el.dataset;
-    if(sf){if(!SLV.has(p,sf)&&!(el===me&&/^(url|code)$/.test(sf)))fillEl(el,sf==='img'?String(d.img||''):/^(url|code)$/.test(sf)?sl_v(k,sf,d,c):String(d[sf]||''))}
+    if(sf){const v=String(d[sf]||''),au=/^(url|code)$/.test(sf)&&!v.trim();if(!SLV.has(p,sf)&&!(au&&el===me))fillEl(el,au?sl_v(k,sf,d,c):v)}
     else if(el!==me&&!SLV.has(sk?'camps/'+c.id:SL_FX,sc||sk))fillEl(el,sk?sl_id(c):sc==='how'?sl_how(k):sc==='path'?sl_path(c):sl_who(sc,k))});
   sl_live(k)});
 /* 마지막 칸에서 Enter: 다음 구좌로 (그 앞 칸들은 v-ad.js가 다음 칸으로) */
 document.addEventListener('keydown',e=>{const t=e.target,f=t&&t.closest&&t.closest('.ad-f.gx[data-sl]');if(e.key!=='Enter'||e.isComposing||e.keyCode===229||!f||t.tagName!=='INPUT'&&!t.matches('.ad-ta.u'))return;
   const xs=[...f.querySelectorAll('input,textarea')],nx=SL_K[SL_K.indexOf(f.dataset.sl)+1];if(xs[xs.length-1]===t&&nx){S.ui.sl_k=nx;S.ui.sl_fc=1;sched()}});
 Object.assign(ACT,{
-  slK:el=>{const k=el.dataset.k;if(!SLA[k]||k===sl_k())return;S.ui.sl_k=k;if(S.ui.ed==='slots')S.ui.sl_fc=DESK.matches?1:2;sched()},
+  slK:el=>{const k=el.dataset.k;if(!SLA[k]||k===sl_k())return;db1();S.ui.sl_k=k;if(S.ui.ed==='slots')S.ui.sl_fc=DESK.matches?1:2;sched()},
   slGo:async()=>{if(!A()||S.ro||!(await edEnd()))return;SV='';S.ui.ed='slots';S.ui.sl_fc=1;sched()},
   slCopy:()=>{const k=sl_k(),c=sl_c(),d=sl_d(k),o=sl_ov(k,d);copy(`[${sl_nm(k,c)}] ${c.name} (${mdS(c.open)} - ${mdS(c.close)})\n\n`+sl_txt(k,d,c),o.length?'복사했어요. 글자 수가 넘었어요: '+o.join(' · '):'내용을 복사했어요')},
   slCp:el=>{const k=sl_k();copy(sl_v(k,el.dataset.f,sl_d(k),sl_c()),'복사했어요 · '+el.dataset.l)},

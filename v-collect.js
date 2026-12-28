@@ -906,7 +906,7 @@ document.addEventListener('paste',e=>{const el=e.target;if(!co_isCell(el))return
   co_paste(el,t)});
 /* 칸을 떠날 때: 숫자에 쉼표 · 검사 · 줄을 떠났으면 바로 저장 */
 document.addEventListener('focusout',e=>{const el=e.target;if(!co_isCell(el))return;const g=co_GI[el.dataset.g],to=e.relatedTarget;if(!g)return;
-  if(el.parentNode.classList.contains('num')){el.value=co_num(co_norm('num',el.dataset.f,el.value));taFit(el)}co_check(g);
+  if(el.parentNode.classList.contains('num')&&!isAway(el)){el.value=co_num(co_norm('num',el.dataset.f,el.value));taFit(el)}co_check(g);
   if(!(co_isCell(to)&&to.dataset.g===el.dataset.g&&to.dataset.r===el.dataset.r))co_flush()});
 /* MD가 새 줄에 처음 들어올 때 한 번만 팀 · 이름을 물어봄 (닫아도 작성은 됨) · 숫자는 쉼표를 빼고 고침 */
 document.addEventListener('focusin',e=>{const el=e.target;if(!co_isCell(el))return;const g=co_GI[el.dataset.g];if(!g)return;

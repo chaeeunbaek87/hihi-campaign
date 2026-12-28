@@ -31,7 +31,8 @@ css(`
 .ad-v a{color:light-dark(#0A66D8,#5AA9FF);text-decoration:none}.ad-v a:hover{text-decoration:underline}
 .ad-f.gx .ad-r{padding:12px 0}
 .ad-f.gx .ad-k{line-height:36px}.ad-f.gx .ad-k small{margin-top:-4px}
-.ad-f.gx .ad-v{white-space:normal}
+/* 적는 칸은 줄 끝까지 (보기의 글은 읽기 좋은 너비까지만) */
+.ad-f.gx .ad-v{max-width:none;white-space:normal}
 .ad-ta{display:block;width:100%;min-height:108px;margin:0;padding:10px 12px;border:0;border-radius:8px;background:var(--fill);color:var(--ink);font-size:16px;line-height:1.6;resize:none;overflow:hidden;overflow-wrap:anywhere;field-sizing:content;outline:none;transition:background .12s,box-shadow .12s}
 .ad-ta.l{min-height:420px}
 .ad-ta.u{min-height:36px;padding:5px 12px;line-height:26px;border-radius:7px}
@@ -99,7 +100,9 @@ css(`
 @media (min-width:900px) and (max-width:1599px){.ad-g{grid-template-columns:minmax(0,1fr) 372px;gap:24px}.ad-f{--k:116px;padding:22px 28px 12px}.ad-r{gap:0 16px}
  .ad-t button{padding:12px 14px;gap:0 12px}}
 /* 창을 반으로 나눠 쓸 때: 양식이 좁아지지 않게 미리보기를 아래로 */
-@media (min-width:900px) and (max-width:1199px){.ad-g{grid-template-columns:minmax(0,1fr)}.ad-x{position:static;max-width:440px;max-height:none!important}.ad-l{overflow:visible;-webkit-mask-image:none;mask-image:none}.ad-t.sl-5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:900px) and (max-width:1199px){.ad-g{grid-template-columns:minmax(0,1fr)}.ad-x{position:static;max-width:440px;max-height:none!important}.ad-l{overflow:visible;-webkit-mask-image:none;mask-image:none}.ad-t.sl-5{grid-template-columns:repeat(3,minmax(0,1fr))}
+ /* 위 세 칸의 이름이 잘리지 않게 그림을 뺌 (광고 · DA) */
+ .ad-t:not(.sl-5) button{grid-template-columns:minmax(0,1fr) auto}.ad-t:not(.sl-5) .i{display:none}}
 @media (max-width:899px){
  .ad-t{gap:8px;margin:16px 0 20px}.ad-t button{grid-template-columns:1fr;justify-items:center;gap:6px 0;min-height:0;padding:14px 6px 12px;text-align:center}
  .ad-t .i{width:38px;height:38px}.ad-t b{font-size:15px;line-height:20px}.ad-t small{display:none}.ad-t .sl-st{justify-self:center;height:22px;padding:0 9px;font-size:12px}
@@ -112,6 +115,9 @@ const AD={
   lms:{t:'LMS',ic:sv('<path d="M4.500 6.500a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2H11L6.500 20.500V17a2 2 0 0 1-2-2z"/><path d="M8.500 9h7M8.500 12.500h4.500"/>'),how:'팀즈 채널 2) LMS에 쓰레드로 등록'},
   kko:{t:'카톡플친',ic:sv('<path d="M12 4.500c4.800 0 8.600 2.900 8.600 6.700s-3.800 6.700-8.600 6.700c-.8 0-1.500-.1-2.200-.2L6 20.300l.8-3.700c-2.100-1.200-3.400-3.200-3.400-5.400 0-3.800 3.800-6.700 8.600-6.700z"/>'),how:'팀즈 채널 3) 카톡플친에 쓰레드로 등록'}};
 const AD_K=Object.keys(AD),AD_TG='해당 카테고리 최근 구매고객 약 2만명',AD_ML={ti:20,body:164,br:2,sub:3};
+/* 처음 한 번 · 데이터 파일 올리기 (광고 · DA 화면에 같이) · 파일에 든 HiHi 2027!에서만, 아직 안 적은 양식(left)이 있을 때
+   수정하는 동안에는 누르기 전에 보이던 그대로 (양식이 위아래로 움직이지 않게) */
+const ad_impH=(left,ed)=>(ed?S.ui.ad_im:S.ui.ad_im=left)&&S.cid==='hihi2027'&&STAFF()&&PF&&PF.importFile?'<div class="ad-im"><span>받은 데이터 파일로 담당자와 이번 기획전 문구를 한 번에 넣을 수 있어요</span><label class="co-mb k">파일 올리기<input type="file" accept=".json,application/json" hidden data-adfile></label></div>':'';
 const AD_PIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.200"/><path d="M4 16.500l4.500-4.500 3.500 3.500 3-3 5 5"/><circle cx="15.500" cy="9.300" r="1.300"/></svg>';
 
 /* ───────── 예시 · 지난 광고 문구 (카톡플친은 받은 메시지 화면에서 글만 옮김) · im 이미지에 적힌 문구 · bt 버튼 ───────── */
@@ -303,7 +309,8 @@ function ad_okL(st,k,a,b){const ok=$(`.ad-f [data-a=${a}]`),cp=$(`.ad-f [data-a=
   if(g&&g.textContent!==l){g.textContent=l;g.className='sl-st'+x}}
 
 /* ───────── 말풍선 (예시 · 미리보기) ───────── */
-const ad_ln=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+/* 긴 주소는 / ? & 뒤에서 줄을 바꿈 (콘텐츠 번호나 날짜가 가운데에서 나뉘지 않게) */
+const ad_ln=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/([^\/]\/(?!\/)|\?|&amp;)/g,'$1<wbr>')}</a>`);
 const AD_HI='<span class="ad-hi" aria-hidden="true">Hi</span>';
 function ad_bub(ch,d){const pic=d.pic?' data-a="adPic" title="이미지 보기"':'';const tr=x=>String(x||'').trim();
   if(ch==='push'){const [a,...b]=tr(d.txt).split('\n');return `<div class="ad-b p">${AD_HI}<div><p class="h"><span>더현대Hi</span><span>지금</span></p><p class="t">${esc(a)}</p>${b.length?`<p class="x">${esc(b.join('\n').trim())}</p>`:''}</div></div>`}
@@ -327,17 +334,17 @@ function ad_form(ch,ed,staff){const c=C(),d=ad_d(ch),K=AD[ch],st=ad_st(ch,d,c),h
   const r=(k,v,s)=>`<div class="ad-r"><div class="ad-k">${k}${s?`<small>${s}</small>`:''}</div><div class="ad-v">${v}</div></div>`;
   const i=(a,v,ph,x)=>`<input class="th-in" ${a} value="${esc(v||'')}" placeholder="${esc(ph)}" aria-label="${esc(x||ph)}" autocomplete="off" spellcheck="false">`;
   const g=(a,v,ph,x)=>`<textarea class="ad-ta u" rows="1" ${a} placeholder="${esc(ph)}" aria-label="${esc(x||ph)}" autocomplete="off" spellcheck="false">${esc(v||'')}</textarea>`;
-  const t=(k,ph,l)=>`<textarea class="ad-ta${l?' l':''}" data-ad="${k}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" spellcheck="false">${esc(d[k]||'')}</textarea>`;
+  const t=(k,x,ph,l)=>`<textarea class="ad-ta${l?' l':''}" data-ad="${k}" placeholder="${esc(ph)}" aria-label="${x}" spellcheck="false">${esc(d[k]||'')}</textarea>`;
   const n=k=>`<p class="ad-c" data-adc="${k}">${ad_cnt(k,d)}</p>`;
   let h=`<div class="ad-h"><h2>${K.t}</h2>${staff?`<button type="button" class="co-mb${st==='k'?'':' k'}" data-a="adCopy"${has?'':' hidden'}>신청 글 복사</button><button type="button" class="co-mb${st==='k'?' k':''}" data-a="adOk" aria-pressed="${st==='k'}"${has?'':' hidden'}>${ad_okT(st)}</button>`:''}</div>`;
   if(st==='r'&&staff)h+='<p class="ad-w">신청한 뒤 글이 바뀌었어요. 팀즈에 올린 글도 고쳐 주세요.</p>';
   if(ed){
-    h+=r('담당자',i(`data-adf="who"`,(ad_f().who||{})[ch],'이름'),'모든 기획전 공통')+r('신청 방법',i(`data-adf="how"`,(ad_f().how||{})[ch]==null?K.how:ad_f().how[ch],'신청 방법'),'모든 기획전 공통');
+    h+=r('담당자',i(`data-adf="who"`,(ad_f().who||{})[ch],'이름','담당자'),'모든 기획전 공통')+r('신청 방법',i(`data-adf="how"`,(ad_f().how||{})[ch]==null?K.how:ad_f().how[ch],'신청 방법'),'모든 기획전 공통');
     const uR=l=>r(l,g('data-ad="url"',u,'https://','랜딩 링크'));
-    if(ch==='push')h+=r('① 문구',t('txt','첫 줄은 제목처럼, 이어서 혜택을 적어 주세요'),'3줄 이상 · 페이지에서 바로 보이는 혜택 위주')+uR('② URL');
-    else if(ch==='lms')h+=r('① 타겟',`<div class="segc ad-seg" role="radiogroup" aria-label="타겟">${[['','기본'],['1','직접 지정']].map(([v,l])=>`<button type="button" role="radio" class="${!!v===!!d.tgm?'on':''}" aria-checked="${!!v===!!d.tgm}" data-a="adTg" data-v="${v}">${l}</button>`).join('')}</div>${d.tgm?`<textarea class="ad-ta" style="min-height:62px" data-ad="tg" placeholder="Hi 고객번호 또는 원하는 조건" aria-label="타겟">${esc(d.tg||'')}</textarea><p class="ad-n">특정 조건으로 뽑아야 하면 담당자와 따로 논의가 필요해요</p>`:`<p class="ad-n">${AD_TG}으로 추출돼요</p>`}`)+r('② 문구',t('txt','예시의 기본 틀을 넣고 고치면 쉬워요',1),'상세 혜택 · 랜딩 링크 포함');
+    if(ch==='push')h+=r('① 문구',t('txt','문구','첫 줄은 제목처럼, 이어서 혜택을 적어 주세요'),'3줄 이상 · 페이지에서 바로 보이는 혜택 위주')+uR('② URL');
+    else if(ch==='lms')h+=r('① 타겟',`<div class="segc ad-seg" role="radiogroup" aria-label="타겟">${[['','기본'],['1','직접 지정']].map(([v,l])=>`<button type="button" role="radio" class="${!!v===!!d.tgm?'on':''}" aria-checked="${!!v===!!d.tgm}" data-a="adTg" data-v="${v}">${l}</button>`).join('')}</div>${d.tgm?`<textarea class="ad-ta" style="min-height:62px" data-ad="tg" placeholder="Hi 고객번호 또는 원하는 조건" aria-label="타겟">${esc(d.tg||'')}</textarea><p class="ad-n">특정 조건으로 뽑아야 하면 담당자와 따로 논의가 필요해요</p>`:`<p class="ad-n">${AD_TG}으로 추출돼요</p>`}`)+r('② 문구',t('txt','문구','예시의 기본 틀을 넣고 고치면 쉬워요',1),'상세 혜택 · 랜딩 링크 포함');
     else{const xs=ad_ss(d);h+=r('① 이미지',g('data-ad="img"',d.img,'이미지 파일이나 전달 방법','이미지'),'JPG · PNG · PSD')+r('② 타이틀',`<div class="sl-1">${i('data-ad="ti"',d.ti,'타이틀')}<span class="ad-c" data-adc="ti">${ad_cnt('ti',d)}</span></div>`)+
-      r('③ 본문',t('body','완성된 카피가 아니어도 돼요. 중요한 내용을 구체적으로 적어 주세요')+n('body'),'최대 164자 · 줄바꿈 2번')+uR('④ 랜딩 링크')+
+      r('③ 본문',t('body','본문','완성된 카피가 아니어도 돼요. 중요한 내용을 구체적으로 적어 주세요')+n('body'),'최대 164자 · 줄바꿈 2번')+uR('④ 랜딩 링크')+
       r('서브 기획전',xs.map((s,j)=>`<div class="ad-s"><p>서브 ${j+1}<button type="button" class="rm-b" data-a="adSubDel" data-k="${esc(s._k)}" aria-label="서브 ${j+1} 삭제" title="삭제">${IC.minus}</button></p><div>${[['ti','타이틀','짧게 한 줄'],['tx','설명','짧게 한 줄'],['img','이미지','이미지 파일이나 전달 방법'],['url','랜딩 링크','https://']].map(([k,l,ph])=>`<label><small>${l}</small>${g(`data-ads="${esc(s._k)}:${k}"`,s[k],ph,`서브 ${j+1} ${l}`)}</label>`).join('')}</div></div>`).join('')+
         `<div style="display:flex;gap:8px">${xs.length<AD_ML.sub?`<button type="button" class="co-mb" data-a="adSubAdd">${IC.plus}서브 추가</button>`:''}<button type="button" class="co-mb" data-a="adPic">예시 이미지</button></div>`,'최대 3개 · 문구는 짧게')}
     return h}
@@ -355,39 +362,48 @@ VIEWS['slots-ad']=()=>{ad_load();const c=C(),staff=A()&&!S.ro,ed=staff&&edOn('sl
   let h=head('광고',staff?(ed||/못/.test(SV)&&SVA.busy()?svHTML():'')+edBtn('slots-ad'):'');
   if(!S.got.slots||!ad_fx)return h+'<p class="empty">불러오는 중이에요</p>';
   h+=`<div class="ad-t" role="tablist" aria-label="광고 종류">${AD_K.map(k=>{const [l,x]=AD_ST[ad_st(k,ad_d(k),c)],w=ad_who(k);return `<button type="button" role="tab" class="${k===ch?'on':''}" aria-selected="${k===ch}" data-a="adCh" data-k="${k}"><span class="i">${AD[k].ic}</span><span><b>${AD[k].t}</b>${w?`<small>${esc(w)}</small>`:''}</span><span class="sl-st${x}">${l}</span></button>`}).join('')}</div>`;
-  if(staff&&STAFF()&&!ed&&PF&&PF.importFile&&!AD_K.some(k=>ad_who(k)||ad_any(k,ad_d(k))))h+='<div class="ad-im"><span>받은 데이터 파일로 담당자와 이번 기획전 문구를 한 번에 넣을 수 있어요</span><label class="co-mb k">파일 올리기<input type="file" accept=".json,application/json" hidden data-adfile></label></div>';
+  if(staff)h+=ad_impH(AD_K.some(k=>!ad_st(k,ad_d(k),c)),ed);
   return h+`<div class="ad-g"><div class="ad-m"><section class="pn ad-f${ed?' gx':''}" data-ch="${ch}">${ad_form(ch,ed,staff)}</section>${sl_memo('ad_memo','adMemo',ed,staff)}</div><section class="ad-x">${ad_right(ch,ed)}</section></div>`};
 /* 오른쪽 칸을 제목 줄 바로 아래에 붙이고, 화면을 다시 그려도 내려 보던 자리를 지킴 (편성 · 광고) · k 지금 보는 것 */
 function ad_stick(k){const lt=$('#app .lt'),x=$('.ad-x'),l=$('.ad-l');if(lt&&x&&DESK.matches){x.style.top=lt.offsetHeight+16+'px';/* 위 16 + 본문 아래 여백 72 · 맨 아래까지 내려도 제목 줄에 가리지 않게 */x.style.maxHeight=`calc(var(--vh) - ${lt.offsetHeight+88}px)`}
   if(!l)return;if(S.ui.ad_yk===k)l.scrollTop=S.ui.ad_y||0;else{S.ui.ad_yk=k;S.ui.ad_y=0}l.addEventListener('scroll',()=>{S.ui.ad_y=l.scrollTop},{passive:true})}
-AFTER['slots-ad']=()=>{th_after();document.querySelectorAll('.ad-f textarea').forEach(taFit);ad_stick([S.cid,S.ui.ad_ch,!!S.ui.ad_pv].join());
+AFTER['slots-ad']=()=>{th_after();ad_impOn();document.querySelectorAll('.ad-f textarea').forEach(taFit);ad_stick([S.cid,S.ui.ad_ch,!!S.ui.ad_pv].join());
   const f=S.ui.ad_fc;if(f){delete S.ui.ad_fc;const i=document.querySelector('.ad-f '+f);if(i)i.focus()}};
 /* 쓰는 동안: 글자 수 · 미리보기를 바로 바꿈 (화면은 커서가 빠질 때 다시 그림) */
 function ad_live(ch){const d=ad_d(ch);ad_okL(ad_st(ch,d,C()),ch,'adOk','adCopy');document.querySelectorAll('.ad-f [data-a=adCopy],.ad-f [data-a=adOk]').forEach(b=>{b.hidden=!ad_has(ch,d)});document.querySelectorAll('.ad-f [data-adc]').forEach(e=>{e.innerHTML=ad_cnt(e.dataset.adc,d)});const a=S.ui.ad_pv&&$('.ad-l .ad-e');if(a&&ad_has(ch,d))a.innerHTML=ad_bub(ch,d)}
 document.addEventListener('input',e=>{const t=e.target,f=t&&t.closest&&t.closest('.ad-f.gx');if(!f)return;const ch=f.dataset.ch,k=t.dataset;
-  if(k.ad){const u=k.ad==='url',v=u||k.ad==='img'?t.value.replace(/\n+/g,u?'':' '):t.value,c=C();ad_put(ad_p(ch),{[k.ad]:u&&v.trim()===cidUrl(c.contentId,c.open)?'':v})}
+  if(k.ad){const u=k.ad==='url',v=u||k.ad==='img'?ln1(t.value,u):t.value,c=C();ad_put(ad_p(ch),{[k.ad]:u&&v.trim()===cidUrl(c.contentId,c.open)?'':v})}
   else if(k.adf)ad_put(AD_FX,{[k.adf]:{[ch]:t.value}});
-  else if(k.ads){const [i,x]=k.ads.split(':');ad_put(ad_p(ch),{sb:{[i]:{[x]:t.value.replace(/\n+/g,' '),del:0}}})}
+  else if(k.ads){const [i,x]=k.ads.split(':');ad_put(ad_p(ch),{sb:{[i]:{[x]:ln1(t.value,x==='url'),del:0}}})}
   else return;
   if(t.tagName==='TEXTAREA')taFit(t);ad_live(ch)});
 document.addEventListener('focusout',e=>{if(e.target&&e.target.closest&&e.target.closest('.ad-f.gx'))SVA.all()});
+/* 붙여 넣기 (편성 · 광고 · DA): 엑셀에서 여러 줄이 든 한 칸을 복사하면 앞뒤에 붙는 따옴표를 뗌 · 줄바꿈 없는 칸에는 저장될 모양대로 한 줄로 */
+document.addEventListener('paste',e=>{const t=e.target,cd=e.clipboardData;if(!cd||!t||!/^(INPUT|TEXTAREA)$/.test(t.tagName)||!t.closest('.ad-f.gx'))return;
+  const x=cd.getData('text/plain').replace(/\r\n?/g,'\n'),m=/^"((?:[^"]|"")*)"\s*$/.exec(x),q=m&&/\n/.test(m[1]),s=q?m[1].replace(/""/g,'"'):x,u=t.matches('.u'),D=t.dataset;if(!q&&!(u&&/\n/.test(s)))return;e.preventDefault();
+  document.execCommand('insertText',false,u?ln1(s.trim(),/(^|:)(url|path)$/.test(D.dx||D.sf||D.sc||D.ad||D.ads||'')):t.tagName==='INPUT'?s.replace(/\s*\n\s*/g,' '):s)});
 /* 다른 칸에 커서가 있는 동안 다른 사람이 고친 칸을 바로 보여 줌 (내가 적는 중인 칸은 그대로) */
 FRESH.push(()=>{const f=document.querySelector('#app .ad-f.gx');if(!f||S.route!=='slots-ad'||!S.got.slots||!ad_fx)return;const ch=f.dataset.ch,p=ad_p(ch),d=ad_d(ch),fx=ad_f(),me=document.activeElement,mine=(p,...ks)=>[SVA.pd[p],SVA.sv[p]].some(o=>{for(const k of ks){if(!isOb(o)||!(k in o))return false;o=o[k]}return true});
   f.querySelectorAll('[data-ad],[data-adf],[data-ads]').forEach(el=>{const k=el.dataset;
-    if(k.ad){if(!mine(p,k.ad)&&!(k.ad==='url'&&el===me))fillEl(el,k.ad==='url'?ad_u(d,C()):String(d[k.ad]||''))}
+    if(k.ad){const v=String(d[k.ad]||''),au=k.ad==='url'&&!v.trim();if(!mine(p,k.ad)&&!(au&&el===me))fillEl(el,au?ad_u(d,C()):v)}
     else if(k.adf){const v=(fx[k.adf]||{})[ch];if(!mine(AD_FX,k.adf,ch))fillEl(el,v==null?(k.adf==='how'?AD[ch].how:''):String(v))}
     else{const [i,x]=k.ads.split(':'),s=(d.sb||{})[i];if(s&&!s.del&&!mine(p,'sb',i,x))fillEl(el,String(s[x]||''))}});
   ad_live(ch)});
 /* 한 줄 칸에서 Enter: 다음 칸으로 */
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.isComposing||e.keyCode===229||!t||!t.closest||!t.closest('.ad-f.gx')||t.tagName!=='INPUT'&&!t.matches('.ad-ta.u'))return;e.preventDefault();
   const xs=[...t.closest('.ad-f').querySelectorAll('input,textarea')],n=xs[xs.indexOf(t)+1];if(n)n.focus();else t.blur()});
-/* 광고 데이터 파일 올리기 · 광고 글과 담당자만, 비어 있는 칸에만 넣음 (이미 적은 글 · 취합 자료는 그대로) */
+/* 광고 데이터 파일 올리기 · 광고 · DA의 글과 담당자만, 비어 있는 칸에만 넣음 (이미 적은 글 · 신청 완료한 글 · 취합 자료는 그대로)
+   소재는 하나씩 통째로: 이미 다른 소재를 적었거나 지운 자리는 건너뜀 (파일에 든 다른 소재의 상품 코드가 섞이지 않게) */
+const ad_impIt=(was,it)=>{const n=y=>String((y||{}).nm||'').replace(/\s+/g,''),w0=(was||{}).it||{};return Object.fromEntries(Object.entries(it).filter(([k,x])=>{const w=w0[k]||{};
+  return !w.del&&(k==='kv'||!da_on(w)||n(w)===n(x))&&!(n(x)&&Object.entries(w0).some(([j,z])=>j!==k&&isOb(z)&&!z.del&&n(z)===n(x)))}))};
 const ad_gap=(was,d)=>{const o={};for(const k in d){if(k==='upd')continue;const a=(was||{})[k],b=d[k];if(isOb(b)){const g=ad_gap(isOb(a)?a:{},b);if(Object.keys(g).length)o[k]=g}else if(!Array.isArray(b)&&b!=null&&b!==''&&(a==null||String(a).trim()===''))o[k]=b}return o};
-async function ad_imp(f){let ds=[];try{ds=Object.entries(JSON.parse(await f.text()).docs||{}).filter(([p,d])=>isOb(d)&&(p===AD_FX||/^slots\/.+_ad_(push|lms|kko)$/.test(p)))}catch(e){}
+async function ad_imp(f){let ds=[];try{ds=Object.entries(JSON.parse(await f.text()).docs||{}).filter(([p,d])=>{const m=/^slots\/(.+)_(ad_(push|lms|kko)|da_(info|nv|mk))$/.exec(p);return isOb(d)&&(p===AD_FX||p===DA_FX||m&&S.camps.some(c=>c.id===m[1]))})}catch(e){}
   if(!ds.length){toast('광고 데이터 파일이 아니에요. 이름에 ‘광고’가 있는 파일을 골라 주세요');return}
-  let n=0;for(const [p,d] of ds){const s=await S.db.doc(p).get(),up=ad_gap(s&&s.exists?s.data():{},d);if(!Object.keys(up).some(k=>!/^(camp|kind|ch)$/.test(k)))continue;if(!(await W.upd(p,{...up,upd:Date.now()})))return;n++}
-  await ad_loadPs();toast(n?'담당자와 문구를 넣었어요':'이미 모두 들어 있어요')}
-document.addEventListener('change',e=>{const t=e.target,f=t&&t.dataset&&t.dataset.adfile!=null&&t.files&&t.files[0];if(!f)return;t.value='';toast('파일을 넣고 있어요');ad_imp(f).catch(()=>toast('파일을 넣지 못했어요. 잠시 후 다시 올려 주세요'))});
+  let n=0;for(const [p,d] of ds){const s=await S.db.doc(p).get(),was=s&&s.exists?s.data():{};if(was.ok&&Object.keys(was).some(k=>!/^(ok|okH|okAt|upd|camp|kind|ch)$/.test(k)&&was[k]!=null))continue;
+    const up=ad_gap(was,isOb(d.it)?{...d,it:ad_impIt(was,d.it)}:d);if(!Object.keys(up).some(k=>!/^(camp|kind|ch)$/.test(k)))continue;if(!(await W.upd(p,{...up,upd:Date.now()})))return;n++}
+  S.ui.ad_im=0;await ad_loadPs();toast(n?'담당자와 문구를 넣었어요':'이미 모두 들어 있어요')}
+/* 파일을 고르는 동안 다른 사람이 저장해 화면이 다시 그려져도 고른 파일이 들어가게 칸에 바로 붙임 */
+const ad_impOn=()=>{const i=$('[data-adfile]');if(i)i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;i.value='';toast('파일을 넣고 있어요');ad_imp(f).catch(()=>toast('파일을 넣지 못했어요. 잠시 후 다시 올려 주세요'))}};
 const ad_ch=()=>AD[S.ui.ad_ch]?S.ui.ad_ch:'push';
 /* 예시를 넣기 전의 글 (예시를 이어서 바꿔 넣어도 되돌리기는 직접 쓴 글로) · now = 예시를 넣은 직후의 글 */
 const ad_us={};
