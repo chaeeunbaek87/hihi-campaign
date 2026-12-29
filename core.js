@@ -406,8 +406,99 @@ async function wr(fn){try{await fn();return true}catch(e){const c=e&&e.code;if(c
   if(c==='invalid_argument'&&!STAFF()){S.ro=true;sched()}return false}}
 /* 지금 진행 중인 저장 (완료를 누르면 모두 끝난 뒤 닫힘) */
 const WP=new Set(),trk=p=>{WP.add(p);p.finally(()=>WP.delete(p));return p};
-const W={set:(p,d)=>trk(wr(()=>S.db.doc(p).set(clean(d)))),upd:(p,d)=>trk(wr(()=>S.db.doc(p).update(clean(d)))),del:p=>trk(wr(()=>S.db.doc(p).delete()))};
+const W={set:(p,d)=>trk(wr(()=>pvPut(p,clean(d),1))),upd:(p,d)=>trk(wr(()=>pvPut(p,clean(d)))),del:p=>trk(wr(()=>S.db.doc(p).delete()))};
 const strip=o=>{const d={...o};delete d.id;return d};
+
+/* ───────── 잠근 칸 ─────────
+   기획전 문서(camps)는 MD도 읽을 수 있어서, MD 화면에 없는 칸은 slots의 '기획전_pv_화면' 문서에 따로 둠
+   (규칙: slots는 관리자 · 담당자만 읽음 · MD는 링크 공유에서 켠 화면의 문서만)
+   화면 코드는 그대로 C().notes로 읽고 W.upd('camps/…', {notes})로 저장하면 됨 · 저장할 때 나누고(pvCut) 읽을 때 합침(pvMix)
+   이벤트의 예상 비용과 MD에게 안 보이는 진행 단계는 그 부분만 떼어 둠 */
+const PV={themeDoc:'plan-theme',theme:'plan-theme',story:'plan-theme',notes:'plan-report',slotMemo:'slots',adMemo:'slots-ad',daMemo:'slots-da',report:'plan',steps:'plan'};
+const PV_S=[...new Set(Object.values(PV)),'cost'],pvP=(id,s)=>'slots/'+id+'_pv_'+s,evLn=a=>a.join(' | ').replace(/( \| )+$/,'').trim();
+const pvHid=c=>Array.isArray(c.plan)&&c.plan.some(x=>x&&!x.md),pvCs=c=>L(c.events).some(l=>SP(l)[5]),pvDue=c=>!!(c.due&&(c.due.slot||c.due.set));
+/* 저장할 칸 d → {pub 기획전 문서에, pv {화면: 따로}} */
+function pvCut(d){const pub={},pv={},add=(s,o)=>{pv[s]={...pv[s],...o}};
+  for(const k in d){const v=d[k];
+    if(PV[k])add(PV[k],{[k]:v});
+    else if(k==='plan'&&Array.isArray(v)){const xs=v.filter(Boolean);pub.plan=xs.filter(x=>x.md);add('plan',{hid:xs.filter(x=>!x.md),ord:xs.map(x=>x.id||'')})}
+    else if(k==='events'&&v){const cs=[];pub.events=(Array.isArray(v)?v:L(v)).map((l,i)=>{const a=SP(l);if(!a[5])return l;cs.push({i,n:a[0],v:a[5]});a[5]='';return evLn(a)});add('cost',{cs,len:pub.events.length})}
+    /* 편성 신청 · 세팅 마감 날짜는 숨긴 단계의 날짜라 비움 (화면은 단계에서 바로 구함) */
+    else if(k==='due'&&isOb(v))pub.due={...v,slot:'',set:''};
+    else pub[k]=v}
+  return {pub,pv}}
+/* 기획전 문서 c + 따로 둔 문서 p {화면: 문서} → 예전과 똑같은 모양의 기획전 */
+function pvMix(c,p){const o={...c};if(!p)return o;
+  for(const k in PV){const v=(p[PV[k]]||{})[k];if(v!=null)o[k]=v}
+  const {hid,ord}=p.plan||{},{cs,len}=p.cost||{};
+  if(Array.isArray(hid)&&hid.length&&Array.isArray(c.plan)){const ids=new Set(c.plan.map(x=>x&&x.id)),at=x=>{const i=(ord||[]).indexOf(x&&x.id);return i<0?1e6:i};
+    o.plan=[...c.plan,...hid.filter(x=>x&&!ids.has(x.id))].map((x,i)=>[at(x),i,x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}
+  /* 비용은 같은 이름의 이벤트에 · 이름이 바뀌었으면 같은 자리에 (예전 화면에서 이벤트를 지워 줄이 줄었으면 자리로는 찾지 않음) */
+  if(Array.isArray(cs)&&cs.length&&Array.isArray(c.events)){const E=c.events.map(SP),used=new Set(),find=f=>E.findIndex((a,j)=>!used.has(j)&&f(a,j));o.events=[...c.events];
+    cs.forEach(x=>{let j=find((a,j)=>j===x.i&&a[0]===x.n);if(j<0)j=find(a=>a[0]===x.n);if(j<0&&!(c.events.length<len))j=find((a,j)=>j===x.i&&!cs.some(y=>y.n===a[0]));if(j<0)return;used.add(j);const a=E[j];if(a[5])return;while(a.length<6)a.push('');a[5]=x.v;o.events[j]=evLn(a)})}
+  return o}
+/* 저장 · 나눈 문서가 여럿이면 한 번에 (모두 저장되거나 모두 안 됨) · 아직 안 옮긴 칸을 고치면 기획전 문서의 예전 글은 같이 지움 (이미 옮긴 칸이면 예전 화면에서 적은 글이라 두고, pvMove가 합침) */
+function pvPut(path,d,set){const id=(/^camps\/([^/]+)$/.exec(path)||[])[1],one=(p,x)=>set?S.db.doc(p).set(x):S.db.doc(p).update(x);if(!id)return one(path,d);
+  const {pub,pv}=pvCut(d),raw=!set&&(pvRaw||[]).find(c=>c.id===id)||{},was=(pvD||{})[id]||{},del=Object.keys(d).filter(k=>PV[k]&&raw[k]!=null&&!isOb(raw[k])&&(was[PV[k]]||{})[k]==null);
+  if(pv.cost&&!pv.cost.cs.length&&!was.cost)delete pv.cost;
+  /* 새 기획전의 빈칸은 따로 만들지 않음 */
+  if(set)for(const s in pv){for(const k in pv[s])if(pv[s][k]===''||Array.isArray(pv[s][k])&&!pv[s][k].length)delete pv[s][k];if(!Object.keys(pv[s]).length)delete pv[s]}
+  const ops=Object.keys(pv).map(s=>({p:pvP(id,s),set,d:{of:id,kind:'pv',scr:s,...pv[s],upd:Date.now()}}));
+  if(set||del.length||Object.keys(pub).length||!ops.length)ops.unshift({p:path,d:pub,set,del});
+  return ops.length>1||del.length?S.db.batch(ops):one(ops[0].p,ops[0].d)}
+
+/* 예전에 기획전 문서에 적어 둔 칸을 옮김 · 처음에는 관리자가 열 때 · 그 뒤에 새로고침하지 않은 예전 화면에서 적은 글이 들어오면 관리자 · 담당자 누구든 다시
+   읽고 옮기는 사이에 다른 사람이 고쳤으면 처음부터 다시 함 · 옮긴 글은 원래 모양 그대로 남겨 둠 (처음 '기획전_pv_bk' · 그 뒤에 들어온 것 '기획전_pv_bk_…'에 하나씩, was는 그때 있던 글) */
+const pvNeed=c=>Object.keys(PV).some(k=>c[k]!=null)||pvHid(c)||pvCs(c)||pvDue(c);
+const pvBl=v=>v==null||(Array.isArray(v)?!v.length:typeof v==='string'&&th_blank(v));
+const pvBks=h=>{const t=document.createElement('template');t.innerHTML=h;return [...t.content.childNodes].map(n=>n.outerHTML||n.textContent)};
+/* a에 b의 새 줄을 더함 · 앞줄에 이어 쓴 줄이면 그 줄을 바꾸고, 아니면 맨 아래에 (어느 쪽 글도 없어지지 않게) */
+function pvPlus(a,b){const X=pvBks(a),Y=pvBks(b),tx=h=>htmlText(h).replace(/\s+/g,' ').trim();Y.forEach(y=>{if(X.includes(y))return;const t=tx(y);let i=-1;if(t)X.forEach((x,j)=>{const u=tx(x);if(u&&t.startsWith(u)&&!Y.includes(x))i=j});if(i<0)X.push(y);else X[i]=y});return X.join('')}
+/* a의 글이 b에 모두 들어 있는지 (칸 · 줄마다) */
+const pvIn=(a,b)=>{const T=h=>String(h||'').replace(/&nbsp;/g,' ').split(/<[^>]*>/).map(x=>x.replace(/\s+/g,'')).filter(Boolean),B=T(b).join('\n');return T(a).every(x=>B.includes(x))};
+/* 이미 옮긴 글 a가 있는데 기획전 문서에 또 b가 있을 때 → 남길 글 (메모는 둘 다) */
+function pvTwo(k,a,b){if(pvBl(b))return a==null?b:a;if(pvBl(a))return b;
+  if(k==='notes'){const m=new Map(a.map(n=>[n.id,n]));b.forEach(n=>{const o=m.get(n.id);m.set(n.id,o?{...o,t:(n.upd||0)>(o.upd||0)&&n.t||o.t,html:pvPlus(o.html||'',n.html||''),upd:Math.max(+o.upd||0,+n.upd||0)}:n)});return [...m.values()]}
+  return /Memo$/.test(k)?pvPlus(a,b):a}
+const pvMove=id=>S.db.tx(['camps/'+id,pvP(id,'bk'),...PV_S.map(s=>pvP(id,s))],([c,bk,...ds])=>{if(!c||!pvNeed(c))return null;
+  const p=Object.fromEntries(PV_S.map((s,i)=>[s,ds[i]||{}])),has=Object.keys(PV).filter(k=>c[k]!=null),up={},m=pvMix(c,p),t=p['plan-theme'].themeDoc,now=Date.now();
+  has.forEach(k=>{up[k]=pvTwo(k,p[PV[k]][k],c[k])});
+  /* 테마 기본 정보가 두 벌이면 옮겨 둔 것을 그대로 쓰고, 다른 한 벌은 잃지 않게 메모로 (이어 쓴 글이면 앞서 만든 메모를 바꿈)
+     메모만 MD에게 켜 둔 기획전에서는 메모로 보이지 않게 테마 문서 맨 아래에 */
+  if(!pvBl(t)&&!pvBl(c.themeDoc)&&!pvIn(c.themeDoc,t)){
+    if(visOn('plan-report',c)&&!(visOn('today',c)&&visOn('plan-theme',c))){const hd='<p><b>예전 화면에서 적은 글</b></p>',h=hd+c.themeDoc,i=t.lastIndexOf(hd);up.themeDoc=(i>=0&&pvIn(t.slice(i),h)?t.slice(0,i):t)+h}
+    else{const ns=up.notes||p['plan-report'].notes||[],o=ns.find(n=>n.old&&pvIn(n.html,c.themeDoc));up.notes=[{id:o?o.id:nid('n'),t:'테마 기본 정보에 적은 글',html:c.themeDoc,upd:now,old:1},...ns.filter(n=>n!==o)]}}
+  /* 예전 화면에서 단계를 다시 잡았으면 숨긴 단계의 이름 · 완료 · 담당은 따로 둔 것을 이어받음 */
+  if(pvHid(c)){const H=new Map((p.plan.hid||[]).map(x=>[x.id,x]));up.plan=m.plan.map(x=>{const o=!x.md&&H.get(x.id);return o&&o!==x&&stK(o)===stK(x)?{...x,n:o.n,...(o.k?{k:o.k}:{}),done:!!(x.done||o.done),who:x.who||o.who||'',team:x.team||o.team||''}:x})}
+  if(pvCs(c))up.events=m.events;if(pvDue(c))up.due=c.due;
+  const {pub,pv}=pvCut(up),ops=[{p:'camps/'+id,d:pub,del:has},...Object.entries(pv).map(([s,d])=>({p:pvP(id,s),d:{of:id,kind:'pv',scr:s,...d,upd:now}}))];
+  const keep=ks=>Object.fromEntries(ks.map(k=>[k,c[k]])),bkp=(p,d)=>ops.push({p,d:{kind:'bk',of:id,at:now,data:JSON.stringify(d)}});
+  if(!bk)bkp(pvP(id,'bk'),keep([...has,'plan','events','due']));
+  else if(has.some(k=>!pvBl(c[k]))||up.plan||up.events)bkp(pvP(id,'bk')+'_'+nid('t'),{...keep(Object.keys(up)),was:Object.fromEntries(Object.keys(up).map(k=>[k,k==='plan'?p.plan.hid:k==='events'?p.cost.cs:(p[PV[k]]||{})[k]]))});
+  return ops});
+
+/* pvRaw 받은 그대로의 기획전 · pvD 따로 둔 문서 {기획전: {화면: 문서}} (아직 안 왔으면 null) · 둘 중 하나가 올 때마다 pvSync */
+let pvRaw=null,pvD=null,pvMv=null,pvRdy=false,mdT=0;const pvT={},pvN={},mdU={},mdV={};
+/* 옮기지 못했으면 15초, 30초, 1분… 뒤에 다시 (길어도 5분마다) */
+function pvAgain(id,e){console.error(e);const n=pvN[id]=(pvN[id]||0)+1,w=Math.min(3e5,15e3*2**(n-1));pvT[id]=Date.now()+w;setTimeout(pvSync,w+500);if(n===1&&S.role==='admin')toast('MD에게 숨긴 글을 아직 잠그지 못했어요. 잠시 후 다시 할게요')}
+function pvSync(){const st=STAFF();if(!pvRaw||st&&!pvD)return;
+  if(st){const now=Date.now(),xs=S.ro||pvMv?[]:pvRaw.filter(c=>pvNeed(c)&&(S.role==='admin'||pvD[c.id])&&!(pvT[c.id]>now));
+    if(xs.length){xs.forEach(c=>{pvT[c.id]=now+8000});pvMv=Promise.all(xs.map(c=>pvMove(c.id).then(()=>{delete pvN[c.id]},e=>pvAgain(c.id,e)))).then(()=>{pvMv=null;pvRdy=true;pvSync()});
+      /* 연결이 느리면 6초 뒤에는 화면부터 엶 · 옮기는 사이에 들어온 예전 글은 조금 뒤에 다시 봄 */
+      setTimeout(()=>{pvRdy=true;pvSync()},6000);setTimeout(pvSync,8200)}
+    /* 처음에는 다 옮긴 다음 화면을 엶 (빈칸이 보이거나 빈칸 위에 저장하지 않게) */
+    if(pvMv&&!pvRdy)return}
+  pvJoin();pickCamp();
+  if(!st){mdSync();pvJoin();mdT=mdT||Date.now();if(!S.got.camps&&!S.got.slots&&Date.now()-mdT<3000){setTimeout(pvSync,3100);return}}
+  S.got.camps=true;migrate();if(S.got.slots)sl_auto(S.subId);sched()}
+const pvJoin=()=>{S.camps=(pvRaw||[]).map(c=>pvMix(c,(pvD||{})[c.id]))};
+/* MD: 링크 공유에서 켠 화면의 문서만 하나씩 불러옴 (꺼 둔 화면은 규칙이 막음) · mdU 끊는 함수 · mdV 받은 글 (없는 문서는 null) */
+const mdDocs=(id,c)=>{const on=k=>visOn(k,c),a=[];if(on('today')&&on('plan-theme'))a.push(pvP(id,'plan-theme'));if(on('plan-report'))a.push(pvP(id,'plan-report'));
+  [['slots','sl',SL_K],['slots-ad','ad',AD_K],['slots-da','da',DA_K]].forEach(([k,t,xs])=>{if(on(k))a.push(pvP(id,k),...xs.map(x=>'slots/'+id+'_'+t+'_'+x))});return a};
+function mdSync(){if(STAFF()||!S.db)return;const id=S.cid,c=(pvRaw||[]).find(x=>x.id===id),need=c?mdDocs(id,c):[];
+  Object.keys(mdU).forEach(p=>{if(need.includes(p))return;try{mdU[p]()}catch(e){}delete mdU[p];delete mdV[p]});
+  need.forEach(p=>{if(mdU[p])return;const got=d=>{if(!mdU[p])return;mdV[p]=d;pvSync()};mdU[p]=()=>{};mdU[p]=S.db.doc(p).onSnapshot(s=>got(s&&s.exists?s.data():null),()=>got(null))});
+  pvD={[id]:{}};S.slots=[];need.forEach(p=>{const d=mdV[p];if(d&&d.kind==='pv')pvD[id][d.scr]=d;else if(d)S.slots.push({id:p.slice(6),...d})});S.got.slots=need.every(p=>p in mdV)}
 /* 칸마다 자동 저장 (편성 · 광고) · 같은 문서는 한 번에 하나씩 보냄 → 먼저 보낸 저장이 늦게 끝나거나 실패해도 그 뒤에 쓴 글을 덮지 않음
    pd 아직 안 보낸 글 · sv 보내는 중인 글 (화면에는 저장된 글 위에 sv, pd를 차례로 겹쳐 보여 줌) · send(열쇠, 글) → false면 실패 · 실패한 글은 pd로 돌아가 다음에 다시 보냄 */
 const isOb=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -653,6 +744,8 @@ async function shOk(){if(SH&&SH.edit){const f=SH.edit;shClose();f();return}if(!S
 let qt=0;function onQ(){clearTimeout(qt);qt=setTimeout(()=>{S.q=$('#q').value;if(S.q.trim()){if(S.route!=='search'){S.back=S.route;S.view=null;go('search')}else sched()}else if(S.route==='search')go(S.back||'today')},140)}
 
 /* ───────── 데이터 연결 ───────── */
+/* 목록 듣기 · 서버에서 온 첫 소식부터 씀 (연결이 끊겼거나 다른 목록 덕에 일부만 먼저 온 것(fromCache)을 쓰면, 빈칸으로 보고 적은 글이 저장된 글을 덮음) · wait 아직 못 받는 중 */
+function onSrv(q,f,er,wait){let on=false;return q.onSnapshot(s=>{if(!on&&s.metadata.fromCache){if(wait)wait();return}if(on&&s.docChanges&&!s.docChanges().length)return;on=true;f(s)},er,{includeMetadataChanges:true})}
 let uns=[];
 function subCamp(id){if(S.subId&&typeof co_flush==='function')co_flush(1);uns.forEach(f=>{try{f()}catch(e){}});uns=[];
   /* 저장 안 한 표 내용은 기획전마다 따로 */
@@ -661,7 +754,9 @@ function subCamp(id){if(S.subId&&typeof co_flush==='function')co_flush(1);uns.fo
   S.db.doc('samp/'+id).get().then(s=>{const d=s&&s.exists&&s.data();return d&&d.data?JSON.parse(d.data):fetch('samples/'+encodeURIComponent(id)+'.json').then(r=>r.ok?r.json():{})}).then(j=>{if(S.subId===id&&j&&typeof j==='object'){S.samp=j;sched()}}).catch(()=>{});
   /* 캠페인 기획에 올린 HTML 초안 */
   uns.push(S.db.doc('samp/'+id+'__html').onSnapshot(s=>{if(S.subId!==id)return;S.draft=s&&s.exists?s.data():null;S.got.draft=true;sched()},()=>{S.got.draft=true;sched()}));
-  ['mods','rows','asks','talk','slots'].forEach(k=>uns.push(S.db.collection(k).where('camp','==',id).onSnapshot(q=>{S[k]=q.docs.map(d=>({id:d.id,...d.data()}));if(k==='mods'){const xs=S.mods.map(cf_fix);/* 항목이 있는 채로 지운 모듈(del)은 따로 두고 양식 수정에서만 보여 줌 */S.modX=xs.filter(m=>m.del);S.mods=xs.filter(m=>!m.del)}if(k==='mods'||k==='rows')co_rnAll();S.got[k]=true;if(k==='slots')sl_auto(id);if(k==='mods'||k==='rows')co_liveMv();sched()},e=>{S.err=(e&&e.code)||'error';sched()})))}
+  /* 편성 · 광고 · DA는 관리자 · 담당자만 한꺼번에 · MD는 켠 화면만 (mdSync) */
+  if(!STAFF())mdSync();
+  ['mods','rows','asks','talk',...(STAFF()?['slots']:[])].forEach(k=>uns.push((k==='slots'?onSrv:(q,f,er)=>q.onSnapshot(f,er))(S.db.collection(k).where('camp','==',id),q=>{S[k]=q.docs.map(d=>({id:d.id,...d.data()}));if(k==='mods'){const xs=S.mods.map(cf_fix);/* 항목이 있는 채로 지운 모듈(del)은 따로 두고 양식 수정에서만 보여 줌 */S.modX=xs.filter(m=>m.del);S.mods=xs.filter(m=>!m.del)}if(k==='mods'||k==='rows')co_rnAll();S.got[k]=true;if(k==='slots')sl_auto(id);if(k==='mods'||k==='rows')co_liveMv();sched()},e=>{S.err=(e&&e.code)||'error';sched()})))}
 function pickCamp(){const ids=S.camps.map(c=>c.id);let id=S.cid;if(!ids.includes(id)){const sv=LS.get('camp','');if(ids.includes(sv))id=sv;else{const t=tdy(),live=S.camps.filter(c=>String(c.close||'')>=t).sort((a,b)=>String(a.open).localeCompare(String(b.open)));id=(live[0]||[...S.camps].sort((a,b)=>String(b.open||'').localeCompare(String(a.open||'')))[0]||{}).id||null}}
   S.cid=id;if(id!==S.subId)subCamp(id)}
 /* 한 번만 하는 정리 (관리자 접속 시) · 지난 단계 형식을 13단계 캘린더로 옮기고, 콘텐츠 ID를 채움 */
@@ -688,11 +783,13 @@ function boot(){
   /* 모듈을 열면 방문 기록이 하나 생겨서 (openMod) 브라우저의 뒤로 가기로도 목록으로 돌아옴 */
   window.addEventListener('popstate',e=>{let h=location.hash.slice(1);h=OLDR[h]||h;if(h!==S.route)return;const v0=S.view;S.view=mdSt(e.state);if(editing()&&document.activeElement.blur)document.activeElement.blur();sched();if(v0&&!S.view)co_toY()});
   (async()=>{let h=location.hash.slice(1);h=OLDR[h]||h;S.route=ROUTES.includes(h)?h:'';if(S.route==='collect-products')S.view=mdSt(history.state);render();
-    const tm=setTimeout(()=>{S.slow=true;sched()},10000),CL=window.claude;
+    const slow=()=>{if(S.got.camps)return;S.slow=true;sched()},tm=setTimeout(slow,10000),CL=window.claude;
     const [user,db]=await Promise.all([CL&&CL.use?CL.use('user').catch(()=>null):null,CL&&CL.use?CL.use('db').catch(()=>null):null]);
     if(user){try{S.uid=(await user.id())||''}catch(e){}try{S.role=user.role?(await user.role())||'md':((await user.isOwner())?'admin':'md')}catch(e){}try{if((await user.can('data.write'))===false)S.ro=true}catch(e){}}
     S.db=db;S.boot=false;if(!db){clearTimeout(tm);sched();return}
     if(PF&&PF.joined)toast('담당자로 들어왔어요');else if(PF&&PF.joinErr)toast('지금은 쓸 수 없는 담당자 링크예요. 관리자에게 새 링크를 받아 주세요');else if(PF&&PF.netErr)toast('연결이 불안정해요. 잠시 후 새로고침해 주세요');
-    db.collection('camps').onSnapshot(q=>{if(!q.metadata.fromCache){clearTimeout(tm);S.slow=false}S.camps=q.docs.map(d=>({id:d.id,...d.data()}));S.got.camps=true;pickCamp();migrate();if(S.got.slots)sl_auto(S.subId);sched()},e=>{clearTimeout(tm);S.err=(e&&e.code)||'error';S.got.camps=true;sched()});
+    onSrv(db.collection('camps'),q=>{pvRaw=q.docs.map(d=>({id:d.id,...d.data()}));pvSync()},e=>{clearTimeout(tm);S.err=(e&&e.code)||'error';S.got.camps=true;sched()},slow);
+    /* 따로 둔 칸을 못 불러오면 화면을 열지 않음 */
+    if(STAFF())onSrv(db.collection('slots').where('kind','==','pv'),q=>{const o={};q.docs.forEach(d=>{const x=d.data();if(x&&x.of&&x.scr)(o[x.of]=o[x.of]||{})[x.scr]=x});pvD=o;pvSync()},e=>{S.err=(e&&e.code)||'error';slow();sched()},slow);
     sched()})()}
 document.addEventListener('DOMContentLoaded',boot);

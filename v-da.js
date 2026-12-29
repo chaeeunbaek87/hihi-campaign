@@ -223,7 +223,7 @@ const da_sig=ch=>{const g=xs=>xs.filter(x=>x[1]);return pc_hash(JSON.stringify(c
 /* 대표 문구를 적었는지 · 네이버는 메인 카피, 메타 · 카카오는 소재 하나의 소구 문구 */
 const da_tx=ch=>ch==='nv'?!!da_v('nv:mc').trim():ch!=='mk'||da_its().some(x=>da_v(`mk:${x._k}:tx`).trim());
 /* '' 작성 전 · p 작성 중(대표 문구가 아직) · w 신청 전 · k 신청 완료 · r 신청한 뒤 바뀜 (말은 v-ad.js의 AD_ST) */
-const da_st=ch=>{const d=da_d(ch);return d.ok?d.okH&&d.okH!==da_sig(ch)?'r':'k':!da_has(ch)?'':da_tx(ch)?'w':'p'};
+const da_st=ch=>{const d=da_d(ch);return d.ok?STAFF()&&d.okH&&d.okH!==da_sig(ch)?'r':'k':!da_has(ch)?'':da_tx(ch)?'w':'p'};
 
 /* ───────── MD에게 보낼 요청 글 ───────── */
 /* 마감 · 처음에는 내일 (쉬는 날이면 그다음 날) */

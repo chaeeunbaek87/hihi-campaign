@@ -80,8 +80,15 @@ function liveSetup(){
     delete:function(){return r.delete().catch(function(e){throw wrapErr(e)})},
     onSnapshot:function(a,b){return r.onSnapshot(a,function(e){b&&b(wrapErr(e))})}}}
   function Q(q){return{where:function(k,o,v){return Q(q.where(k,o,v))},orderBy:function(k,d){return Q(q.orderBy(k,d))},limit:function(n){return Q(q.limit(n))},
-    get:function(){return q.get()},onSnapshot:function(a,b){return q.onSnapshot(a,function(e){b&&b(wrapErr(e))})}}}
-  P.db={doc:D,collection:function(c){var q=Q(fs.collection(c));q.doc=function(id){return D(c+'/'+(id||fs.collection(c).doc().id))};return q}};
+    get:function(){return q.get()},onSnapshot:function(a,b,o){return q.onSnapshot(o||{},a,function(e){b&&b(wrapErr(e))})}}}
+  /* 저장할 칸 + 지울 칸 */
+  function withDel(o){var x={},k;for(k in o.d)x[k]=o.d[k];(o.del||[]).forEach(function(n){x[n]=firebase.firestore.FieldValue.delete()});return x}
+  P.db={doc:D,collection:function(c){var q=Q(fs.collection(c));q.doc=function(id){return D(c+'/'+(id||fs.collection(c).doc().id))};return q},
+    /* 여러 문서를 한 번에 저장 (모두 되거나 모두 안 됨) · ops [{p 문서, d 저장할 칸, set 1이면 통째로 새로, del 지울 칸 이름들}] */
+    batch:function(ops){var b=fs.batch();ops.forEach(function(o){if(o.set)b.set(fs.doc(o.p),o.d);else b.set(fs.doc(o.p),withDel(o),{merge:true})});return b.commit().catch(function(e){throw wrapErr(e)})},
+    /* 지금 저장된 문서들을 읽고 고침 · 그 사이 다른 사람이 고쳤으면 처음부터 다시 읽음 · fn(문서들, 없으면 null) → ops (할 일이 없으면 null) */
+    tx:function(ps,fn){return fs.runTransaction(function(t){return Promise.all(ps.map(function(p){return t.get(fs.doc(p))})).then(function(ss){
+      var ops=fn(ss.map(function(s){return s.exists?s.data():null}))||[];ops.forEach(function(o){t.set(fs.doc(o.p),withDel(o),{merge:true})});return ops.length})}).catch(function(e){throw wrapErr(e)})}};
   P.batchSet=function(entries,onProg){var i=0;function next(){if(i>=entries.length)return Promise.resolve();var b=fs.batch();entries.slice(i,i+400).forEach(function(e){b.set(fs.doc(e[0]),e[1])});i+=400;return b.commit().then(function(){onProg&&onProg(Math.min(i,entries.length),entries.length);return next()})}return next()};
 }
 
@@ -103,7 +110,10 @@ function demoSetup(){
     update:function(d){docs[p]=docs[p]||{};merge(docs[p],d);notify();return Promise.resolve()},
     delete:function(){delete docs[p];notify();return Promise.resolve()},
     onSnapshot:function(fn){var s={p:p,fn:fn};subs.push(s);setTimeout(function(){fn(snap(p))},10);return function(){var i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}}}}
-  P.db={doc:D,collection:function(c){return Q(c,[])}};
+  function put(o){if(o.set)docs[o.p]=clone(o.d);else{docs[o.p]=docs[o.p]||{};merge(docs[o.p],o.d)}(o.del||[]).forEach(function(k){delete docs[o.p][k]})}
+  P.db={doc:D,collection:function(c){return Q(c,[])},
+    batch:function(ops){ops.forEach(put);notify();return Promise.resolve()},
+    tx:function(ps,fn){var ops=fn(ps.map(function(p){return docs[p]?clone(docs[p]):null}))||[];if(ops.length){ops.forEach(put);notify()}return Promise.resolve(ops.length)}};
   P.role=localStorage.getItem('hihi.demo.role')||'admin';if(['admin','manager','md'].indexOf(P.role)<0)P.role='admin';
   /* 시험 모드에서도 담당자 링크(?demo&join=…)를 열면 담당자로 바뀜 */
   /* 이미 담당자면 실제 사이트처럼 아무 일 없음 */

@@ -262,5 +262,5 @@ async function sl_old(id){const doc=p=>S.db.doc(p),xs=(await S.db.collection('sl
     /* 구좌 칸에 "이건 메모"라고 적어 둔 줄은 그 말만 빼고 */
     const t=SL_OLD.filter(k=>!(k==='ch'&&/메모/.test(String(s.ch||''))&&/구좌\s*추가가?\s*아니/.test(String(s.ch||'')))&&!(k==='memo'&&s.memo===SL_EX)).map(k=>/due$/.test(k)&&pd(s[k])?mdS(s[k]):String(s[k]||'').trim()).filter(Boolean);
     if(t.length)memo.push(esc(t.join(' · ')))}
-  if(memo.length){const c=S.camps.find(x=>x.id===id)||{},add=memo.filter(t=>!String(c.slotMemo||'').includes(t));if(add.length)await doc('camps/'+id).update({slotMemo:(c.slotMemo||'')+add.map(t=>'<p>'+t+'</p>').join('')})}
+  if(memo.length){const c=S.camps.find(x=>x.id===id)||{},add=memo.filter(t=>!String(c.slotMemo||'').includes(t));if(add.length)await pvPut('camps/'+id,{slotMemo:(c.slotMemo||'')+add.map(t=>'<p>'+t+'</p>').join('')})}
   for(const s of xs)await doc('slots/'+s.id).delete()}

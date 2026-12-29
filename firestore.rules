@@ -31,17 +31,44 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 기획 · 일정 · 편성 · HTML 초안: 누구나 읽기, 관리자 · 담당자만 수정
+    // 기획전 이름 · 기간 · 혜택처럼 MD 화면에 나오는 내용: 누구나 읽기, 관리자 · 담당자만 수정
+    // (메모 · 테마 기본 정보 · 예상 비용처럼 MD 화면에 없는 내용은 아래 slots에 따로 저장돼요)
     // 새 기획전 만들기 · 지우기, MD 노출 설정(vis), 취합 잠금(lock)은 관리자만
     match /camps/{id} {
+      // 따로 둔 칸이 MD도 읽는 이 문서에 다시 들어오지 않게 (새로고침하지 않은 예전 화면에서 적으면 새로고침하라고 나와요)
+      function noHidden() {
+        let d = request.resource.data.diff(resource.data);
+        let ks = ['themeDoc', 'theme', 'story', 'notes', 'report', 'slotMemo', 'adMemo', 'daMemo', 'steps'];
+        return !d.addedKeys().hasAny(ks) && !d.changedKeys().hasAny(ks);
+      }
       allow read: if signedIn();
       allow create, delete: if isAdmin();
-      allow update: if isAdmin()
-        || (isStaff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['vis', 'lock']));
+      allow update: if noHidden() && (isAdmin()
+        || (isStaff() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['vis', 'lock'])));
     }
     match /mods/{id}  { allow read: if signedIn(); allow write: if isStaff(); }
-    match /slots/{id} { allow read: if signedIn(); allow write: if isStaff(); }
-    match /samp/{id}  { allow read: if signedIn(); allow write: if isStaff(); }
+
+    // 편성 · 광고 · DA · 메모 · 테마 기본 정보 · 예상 비용: 관리자 · 담당자만 읽기
+    // MD는 관리자가 링크 공유에서 켠 화면의 문서만 읽을 수 있어요. (문서 이름 = 기획전_종류_이름)
+    match /slots/{id} {
+      function shown() {
+        let p = id.split('_');
+        let camp = p[0];
+        let names = {'sl': 'slots', 'ad': 'slots-ad', 'da': 'slots-da'};
+        let scr = p[1] == 'pv' ? p[2] : names[p[1]];
+        let vis = get(/databases/$(database)/documents/camps/$(camp)).data.vis;
+        return vis[scr].m == 'on'
+          && (scr != 'plan-theme' || !('today' in vis) || vis.today.m == 'on');
+      }
+      allow get: if isStaff() || (signedIn() && shown());
+      allow list, write: if isStaff();
+    }
+
+    // 캠페인 기획 화면: 누구나 읽기 / 편성 · 광고 · DA 담당자(이름이 _로 시작하는 문서): 관리자 · 담당자만
+    match /samp/{id} {
+      allow get: if isStaff() || (signedIn() && !id.matches('_.*'));
+      allow list, write: if isStaff();
+    }
 
     // MD 취합 · 모듈 제안 · 문의 · 피드백: 사이트에 들어온 사람 모두 작성
     match /rows/{id} { allow read, write: if signedIn(); }
